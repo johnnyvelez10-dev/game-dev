@@ -154,7 +154,7 @@ function itemsFor(jobId) {
  */
 const MAPS = {
   frostpeak: {
-    name: 'Frostpeak Fortress', size: '10x10',
+    name: 'Frostpeak Fortress', size: '10x10', biome: 'frost',
     rows: [
       's0 s0 s0 s0 r1 r1 r2 t3 t3 t3',
       's0 s0 s0 s0 s0 r1 s0 r2 t3 t3',
@@ -173,7 +173,7 @@ const MAPS = {
     ],
   },
   frostcross: {
-    name: 'Frostpeak Crossing', size: '13x13',
+    name: 'Frostpeak Crossing', size: '13x13', biome: 'frost',
     rows: [
       's0 s0 s0 s0 r1 r2 t3 r2 r1 s0 s0 s0 s0',
       's0 s0 s0 s0 s0 r1 r2 r1 s0 s0 s0 s0 s0',
@@ -196,7 +196,7 @@ const MAPS = {
     ],
   },
   glacierwar: {
-    name: 'Frostpeak Warfront', size: '13x13',
+    name: 'Frostpeak Warfront', size: '13x13', biome: 'frost',
     rows: [
       's0 s0 s0 s0 s0 r1 r1 s0 s0 r1 r2 t3 t3',
       's0 s0 s0 s0 s0 s0 r1 s0 s0 s0 r2 t3 t3',
@@ -217,12 +217,116 @@ const MAPS = {
       { tiles: [[0,0],[1,0],[2,0],[3,0],[4,0],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[0,2],[1,2],[2,2],[3,2]], facing: 2 },
     ],
   },
+  ashveil: {
+    name: 'Ashveil Caldera', size: '13x13', biome: 'ash',
+    rows: [
+      'a0 a0 a0 a0 a0 a0 k1 a0 a0 a0 a0 a0 a0',
+      'a0 a0 a0 a0 a0 k1 k2 k1 a0 a0 a0 a0 a0',
+      'a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0',
+      'a0 a0 a0 a0 k1 a0 a0 a0 v0 a0 a0 a0 a0',
+      'a0 a0 k1 k1 a0 k1 k1 a0 v0 v0 x1 a0 a0',
+      'a0 k1 a0 a0 k1 v0 v0 v0 a0 a0 v0 v0 a0',
+      'k3 k2 a0 a0 x1 v0 k2 v0 x1 a0 a0 k2 k3',
+      'a0 v0 v0 a0 a0 v0 v0 v0 k1 a0 a0 k1 a0',
+      'a0 a0 x1 v0 v0 a0 k1 k1 a0 k1 k1 a0 a0',
+      'a0 a0 a0 a0 v0 a0 a0 a0 k1 a0 a0 a0 a0',
+      'a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0 a0',
+      'a0 a0 a0 a0 a0 k1 k2 k1 a0 a0 a0 a0 a0',
+      'a0 a0 a0 a0 a0 a0 k1 a0 a0 a0 a0 a0 a0',
+    ],
+    spawns: [
+      { tiles: [[12,12],[11,12],[10,12],[9,12],[12,11],[11,11],[10,11],[9,11],[12,10],[11,10],[10,10],[9,10]], facing: 0 },
+      { tiles: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2]], facing: 2 },
+      { tiles: [[9,0],[10,0],[11,0],[12,0],[9,1],[10,1],[11,1],[12,1],[9,2],[10,2],[11,2],[12,2]], facing: 2 },
+    ],
+  },
+  mosswall: {
+    name: 'Mosswall Ruins', size: '13x13', biome: 'moss',
+    rows: [
+      'n0 n0 n0 n0 f0 n0 n0 n0 f0 n0 n0 n0 n0',
+      'n0 n0 n0 n0 f0 n0 n0 n0 f0 n0 n0 n0 n0',
+      'n0 n0 n0 n0 n0 n0 m0 n0 n0 n0 n0 n0 n0',
+      'n0 n0 n0 m0 n0 f0 n0 c1 n0 f0 n0 n0 n0',
+      'f0 f0 n0 n0 w2 n0 n0 m0 n0 n0 m0 n0 n0',
+      'n0 n0 c1 n0 w2 n0 c1 n0 w2 n0 m0 n0 n0',
+      'n0 c3 c2 n0 n0 c1 c2 c1 n0 n0 c2 c3 n0',
+      'n0 n0 m0 n0 w2 n0 c1 n0 w2 n0 c1 n0 n0',
+      'n0 n0 m0 n0 n0 m0 n0 n0 w2 n0 n0 f0 f0',
+      'n0 n0 n0 f0 n0 c1 n0 f0 n0 m0 n0 n0 n0',
+      'n0 n0 n0 n0 n0 n0 m0 n0 n0 n0 n0 n0 n0',
+      'n0 n0 n0 n0 f0 n0 n0 n0 f0 n0 n0 n0 n0',
+      'n0 n0 n0 n0 f0 n0 n0 n0 f0 n0 n0 n0 n0',
+    ],
+    spawns: [
+      { tiles: [[12,12],[11,12],[10,12],[9,12],[12,11],[11,11],[10,11],[9,11],[12,10],[11,10],[10,10],[9,10]], facing: 0 },
+      { tiles: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2]], facing: 2 },
+      { tiles: [[9,0],[10,0],[11,0],[12,0],[9,1],[10,1],[11,1],[12,1],[9,2],[10,2],[11,2],[12,2]], facing: 2 },
+    ],
+  },
+  sunscar: {
+    name: 'Sunscar Dunes', size: '13x13', biome: 'sand',
+    rows: [
+      'd0 d0 d0 d0 d0 u2 u3 u2 d0 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d0 d1 u1 d0 d0 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d0 d0 d0 x1 d0 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d2 d1 d0 d0 d0 d0 d0 d0 d0',
+      'd0 d0 q0 d1 d1 d0 d0 d0 d0 u1 d0 d0 d0',
+      'd0 q0 d0 d0 d0 d1 q0 q0 d1 d2 u1 d0 d0',
+      'd0 d0 x1 d0 d0 d0 q0 d0 d0 d0 x1 d0 d0',
+      'd0 d0 u1 d2 d1 q0 q0 d1 d0 d0 d0 q0 d0',
+      'd0 d0 d0 u1 d0 d0 d0 d0 d1 d1 q0 d0 d0',
+      'd0 d0 d0 d0 d0 d0 d0 d1 d2 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d0 x1 d0 d0 d0 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d0 d0 u1 d1 d0 d0 d0 d0 d0',
+      'd0 d0 d0 d0 d0 u2 u3 u2 d0 d0 d0 d0 d0',
+    ],
+    spawns: [
+      { tiles: [[12,12],[11,12],[10,12],[9,12],[12,11],[11,11],[10,11],[9,11],[12,10],[11,10],[10,10],[9,10]], facing: 0 },
+      { tiles: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2]], facing: 2 },
+      { tiles: [[9,0],[10,0],[11,0],[12,0],[9,1],[10,1],[11,1],[12,1],[9,2],[10,2],[11,2],[12,2]], facing: 2 },
+    ],
+  },
+  saltmarsh: {
+    name: 'Saltmarsh Delta', size: '13x13', biome: 'marsh',
+    rows: [
+      'e0 e0 e0 e0 e0 e0 o0 e0 e0 e0 e0 e0 e0',
+      'e0 e0 e0 e0 e0 b0 o0 b0 e0 e0 e0 e0 e0',
+      'e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0',
+      'e0 e0 e0 b0 b0 e0 o0 e0 j1 j1 e0 e0 e0',
+      'e0 e0 j1 e0 e0 b0 o0 e0 e0 j2 b0 b0 e0',
+      'e0 e0 e0 e0 e0 e0 j1 e0 b0 e0 e0 e0 e0',
+      'o0 o0 b0 o0 o0 j1 j2 j1 o0 o0 b0 o0 o0',
+      'e0 e0 e0 e0 b0 e0 j1 e0 e0 e0 e0 e0 e0',
+      'e0 b0 b0 j2 e0 e0 o0 b0 e0 e0 j1 e0 e0',
+      'e0 e0 e0 j1 j1 e0 o0 e0 b0 b0 e0 e0 e0',
+      'e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0 e0',
+      'e0 e0 e0 e0 e0 b0 o0 b0 e0 e0 e0 e0 e0',
+      'e0 e0 e0 e0 e0 e0 o0 e0 e0 e0 e0 e0 e0',
+    ],
+    spawns: [
+      { tiles: [[12,12],[11,12],[10,12],[9,12],[12,11],[11,11],[10,11],[9,11],[12,10],[11,10],[10,10],[9,10]], facing: 0 },
+      { tiles: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[3,2]], facing: 2 },
+      { tiles: [[9,0],[10,0],[11,0],[12,0],[9,1],[10,1],[11,1],[12,1],[9,2],[10,2],[11,2],[12,2]], facing: 2 },
+    ],
+  },
 };
 const MODES = {
   duel: { name: '1v1', seats: 2, map: 'frostpeak' },
   ffa: { name: '1v1v1', seats: 3, map: 'frostcross' },
   war: { name: 'Warfront 6v6', seats: 2, map: 'glacierwar' },
 };
+/** Maps a player can choose; Frostpeak picks its layout by mode, the others fit every mode. */
+const MAP_CHOICES = [
+  { id: 'frostpeak', name: 'Frostpeak', blurb: 'Snow and ice: thin ice cracks under heavy armour, the frozen lake doubles pushes.' },
+  { id: 'ashveil', name: 'Ashveil Caldera', blurb: 'Volcano: lava burns units that start their turn on it; a basalt island rises from the lava.' },
+  { id: 'mosswall', name: 'Mosswall Ruins', blurb: 'Forest: trees and ruin walls block the way; moss heals units that start their turn on it.' },
+  { id: 'sunscar', name: 'Sunscar Dunes', blurb: 'Desert: quicksand Slows any unit that stops on it; dunes and mesas give height.' },
+  { id: 'saltmarsh', name: 'Saltmarsh Delta', blurb: 'Swamp: deep channels cannot be crossed, bog costs double movement, mud banks give height.' },
+];
+/** The map id to play for a choice and a mode. */
+function mapFor(choice, mode) { return !choice || choice === 'frostpeak' ? MODES[mode].map : choice; }
+/** Tiles nobody can enter or stand on: trees, ruin walls, deep water, boulders. */
+const IMPASSABLE = 'fwox';
 const TEAM_COLORS = ['#3b7bff', '#ff4a4a', '#ffc21a'];
 const TEAM_NAMES = ['Blue', 'Red', 'Gold'];
 

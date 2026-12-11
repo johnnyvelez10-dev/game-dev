@@ -57,6 +57,10 @@ window.CONFIG = {
   thin_ice_slow: { value: 2, min: 0, max: 5, step: 1 },          // Slow turns from cracking
   bump_dmg: { value: 0.06, min: 0, max: 0.3, step: 0.01 },       // max HP lost when knocked into something
   fall_dmg: { value: 0.06, min: 0, max: 0.3, step: 0.01 },       // max HP lost per level fallen
+  lava_dmg: { value: 0.08, min: 0, max: 0.3, step: 0.01 },        // max HP lost starting a turn on lava (Ashveil)
+  moss_heal: { value: 0.06, min: 0, max: 0.3, step: 0.01 },       // max HP healed starting a turn on moss (Mosswall)
+  quicksand_slow: { value: 2, min: 0, max: 5, step: 1 },          // Slow turns for stopping on quicksand (Sunscar)
+  bog_cost: { value: 2, min: 1, max: 4, step: 1 },                // move points to enter a bog tile (Saltmarsh)
   ice_damage_bonus: { value: 1.3, min: 1, max: 2, step: 0.05 },  // Frost Spire on ice or lake
 
   // --- Match ---

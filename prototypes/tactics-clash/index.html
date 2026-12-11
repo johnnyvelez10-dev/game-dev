@@ -204,11 +204,17 @@ function toHost(msg) { if (NET.kind === 'client') NET.link.send(msg); else hostH
 function deliver(msg) { if (NET.kind === 'host') NET.link.broadcast(msg); clientHandle(msg); }
 
 /** Start a match from the host (or hotseat): everybody goes to the team builder. */
+let mapChoice = 'frostpeak';
 function hostStart(mode, teamSize) {
-  const m = MODES[mode];
-  HOST = { mode, seats: m.seats, teamSize, mapId: m.map, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0 };
-  deliver({ t: 'start', mode, seats: m.seats, teamSize, mapId: m.map, cfg: HOST.cfg });
+  const m = MODES[mode], mapId = mapFor(mapChoice, mode);
+  HOST = { mode, seats: m.seats, teamSize, mapId, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0 };
+  deliver({ t: 'start', mode, seats: m.seats, teamSize, mapId, cfg: HOST.cfg });
 }
+function mapButtons() {
+  return `<div class="row" style="flex-wrap:wrap;gap:4px">${MAP_CHOICES.map(c => `<button class="btn sm ${mapChoice === c.id ? 'on' : ''}" data-a="map" data-v="${c.id}">${c.name}</button>`).join('')}</div>
+    <div class="tiny" style="margin-top:3px">${esc(MAP_CHOICES.find(c => c.id === mapChoice).blurb)}</div>`;
+}
+actions.map = v => { mapChoice = v; const o = sceneObj(); if (o.render) o.render(); else go(scene); };
 function allIn(arr) { for (let i = 0; i < HOST.seats; i++) if (!arr[i]) return false; return true; }
 function sanitizeRoster(r) {
   const out = [];
@@ -331,7 +337,8 @@ let scenery = null;
 function setBoard(tiles) {
   boardTiles = tiles; if (!GL_OK) return;
   R3.free(board); board = R3.mesh(buildBoard(tiles));
-  scenery = sceneryParts(tiles[0].length, tiles.length);
+  const biome = match && MAPS[match.mapId] ? MAPS[match.mapId].biome : 'frost';
+  scenery = sceneryParts(tiles[0].length, tiles.length, biome).concat(tileProps(tiles, biome));
 }
 function mapTiles(mapId) { return MAPS[mapId].rows.map(r => r.trim().split(/\s+/).map(c => ({ t: c[0], h: Number(c.slice(1)) }))); }
 function seatYaw(seat) { const f = MAPS[match.mapId].spawns[seat].facing; return f === 0 ? Math.PI / 4 : Math.PI + Math.PI / 4; }
@@ -403,7 +410,7 @@ scenes.title = {
     UI.innerHTML = `
       <div class="abs" style="left:0;right:0;top:44px;text-align:center"><h1>TACTICS CLASH</h1>
         <div style="font:italic bold 19px Georgia,serif;color:#3a2a14;margin-top:8px">Build your squad · read theirs · out-think them</div></div>
-      <div class="abs panel p" style="left:60px;top:200px;width:360px;padding:16px">
+      <div class="abs panel p" style="left:40px;top:176px;width:390px;padding:14px">
         <h2>Same screen</h2><div class="muted small" style="margin-bottom:10px">Pass the device between players. Picks and deploys stay hidden behind a cover.</div>
         <div class="col">
           <button class="btn gold" data-a="hot" data-v="duel">Hotseat 1v1</button>
@@ -412,8 +419,9 @@ scenes.title = {
         </div>
         <div class="row" style="margin-top:12px"><span class="small">Units per player</span>
           ${[1, 2, 3, 4, 5].map(n => `<button class="btn sm ${n === ts ? 'on' : ''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>
-        <div class="row" style="margin-top:10px"><span class="small">Unit look</span>${styleButtons()}</div>
         <div class="tiny" style="margin-top:4px">For 1v1 and 1v1v1 (1v1v1 uses ${tsf} unless set here). Warfront is always ${tune.team_size_war} each.</div>
+        <div style="margin-top:10px"><span class="small">Map (hotseat and hosting)</span> ${mapButtons()}</div>
+        <div class="row" style="margin-top:8px"><span class="small">Unit look</span>${styleButtons()}</div>
       </div>
       <div class="abs panel p" style="left:860px;top:200px;width:360px;padding:16px">
         <h2>Online</h2><div class="muted small" style="margin-bottom:10px">One player hosts and shares a room code. Only moves travel between you; every screen works out the same result.</div>
@@ -485,6 +493,7 @@ scenes.lobby = {
         <button class="btn sm ${lobbyMode === 'ffa' ? 'on' : ''}" data-a="lmode" data-v="ffa">1v1v1</button>
         <button class="btn sm ${lobbyMode === 'war' ? 'on' : ''}" data-a="lmode" data-v="war">6v6</button>
         &nbsp; Units each: ${lobbyMode === 'war' ? tune.team_size_war : ''}${(lobbyMode === 'war' ? [] : [1, 2, 3, 4, 5]).map(n => `<button class="btn sm ${n === lobbySize() ? 'on' : ''}" data-a="lsize" data-v="${n}">${n}</button>`).join('')}</div>
+      <div style="margin:8px 0;text-align:left">Map: ${mapButtons()}</div>
       <div style="margin:10px 0">${[...Array(need).keys()].map(s => `${teamTag(s)} ${s === 0 ? 'You (host)' : NET.joined[s] ? 'Joined' : '<span class="muted">waiting…</span>'}`).join(' &nbsp; ')}</div>
       <div class="row" style="justify-content:center"><button class="btn gold" data-a="lstart" ${have >= need ? '' : 'disabled'}>Start match</button>
         <button class="btn" data-a="leave">Back</button></div></div>`;
@@ -621,7 +630,7 @@ actions.bready = () => {
 scenes.reveal = {
   enter() {
     const n = match.seats, w = n === 2 ? 612 : 408;
-    UI.innerHTML = `<div class="abs" style="left:0;right:0;top:8px;text-align:center;font-size:24px;font-weight:bold">Team reveal <span class="muted small">— every unit, stat and item is open. Read them, then pick ${match.teamSize} to answer.</span></div>
+    UI.innerHTML = `<div class="abs" style="left:0;right:0;top:8px;text-align:center;font-size:24px;font-weight:bold">Team reveal <span class="muted small">— on ${MAPS[match.mapId].name}— every unit, stat and item is open. Read them, then pick ${match.teamSize} to answer.</span></div>
       ${match.rosters.map((r, s) => `<div class="abs panel" style="left:${16 + s * (w + 8)}px;top:46px;width:${w}px;height:616px;padding:6px;overflow:hidden">
         <div style="margin:2px 4px">${teamTag(s)} ${isMine(s) && NET.kind !== 'hot' ? '(you)' : ''}</div>
         ${r.map((u, i) => `<div class="unitrow" style="padding:1px 4px"><div class="pt" style="width:${n === 2 ? 46 : 40}px;height:${n === 2 ? 46 : 40}px" data-pt="${s}:${i}"></div>
@@ -1116,6 +1125,7 @@ function quickBattle(mode) {
 }
 
 reset();
+if (MAP_CHOICES.some(c => c.id === params.get('map'))) mapChoice = params.get('map');
 const startScene = params.get('scene') || 'title';
 if (startScene === 'play') quickBattle(MODES[params.get('mode')] ? params.get('mode') : 'duel');
 else go(startScene);

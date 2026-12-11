@@ -74,6 +74,7 @@ function has(u, b) { return u.bonuses.includes(b); }
 function tileAt(st, x, y) { return x >= 0 && y >= 0 && x < st.w && y < st.h ? st.tiles[y][x] : null; }
 function unitAt(st, x, y) { return st.units.find(u => u.alive && u.x === x && u.y === y) || null; }
 function dist(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by); }
+function blocked(t) { return !t || IMPASSABLE.includes(t.t); }
 function heavy(u) { return JOBS[u.job].armor === 'heavy'; }
 function activeUnit(st) { return st.units[st.active] || null; }
 function aliveTeams(st) { return [...new Set(st.units.filter(u => u.alive).map(u => u.team))]; }
@@ -111,6 +112,16 @@ function nextTurn(st) {
     const h = Math.min(ready.maxhp - ready.hp, Math.max(1, Math.round(ready.maxhp * st.cfg.regen_frac)));
     ready.hp += h; st.events.push({ k: 'heal', id: ready.id, v: h, why: 'Regen' });
   }
+  const under = tileAt(st, ready.x, ready.y).t;
+  if (under === 'm' && ready.hp < ready.maxhp && st.cfg.moss_heal > 0) {
+    const h = Math.min(ready.maxhp - ready.hp, Math.max(1, Math.round(ready.maxhp * st.cfg.moss_heal)));
+    ready.hp += h; st.events.push({ k: 'heal', id: ready.id, v: h, why: 'Moss' });
+  }
+  if (under === 'v' && st.cfg.lava_dmg > 0) {
+    log(st, `${ready.name} is burned by the lava.`);
+    damage(st, ready, Math.max(1, Math.round(ready.maxhp * st.cfg.lava_dmg)), null);
+    if (!ready.alive) { st.active = -1; nextTurn(st); return; }
+  }
   st.events.push({ k: 'turn', id: ready.id });
 }
 
@@ -133,18 +144,23 @@ function forecast(st, n) {
 function reachable(st, u) {
   const out = new Map(), key = (x, y) => x + ',' + y;
   const q = [[u.x, u.y, 0]]; out.set(key(u.x, u.y), { x: u.x, y: u.y, d: 0, prev: null });
-  while (q.length) {
+  while (q.length) { // cheapest-first: bog tiles cost more than one move point
+    q.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
     const [x, y, d] = q.shift();
-    if (d >= u.move) continue;
+    if (d > out.get(key(x, y)).d) continue;
     const here = tileAt(st, x, y);
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy, t = tileAt(st, nx, ny);
-      if (!t || out.has(key(nx, ny))) continue;
+      if (blocked(t)) continue;
       if (Math.abs(t.h - here.h) > u.jump) continue;
       const o = unitAt(st, nx, ny);
       if (o && o.team !== u.team) continue;
-      out.set(key(nx, ny), { x: nx, y: ny, d: d + 1, prev: key(x, y) });
-      q.push([nx, ny, d + 1]);
+      const nd = d + (t.t === 'b' ? st.cfg.bog_cost : 1);
+      if (nd > u.move) continue;
+      const prev = out.get(key(nx, ny));
+      if (prev && prev.d <= nd) continue;
+      out.set(key(nx, ny), { x: nx, y: ny, d: nd, prev: key(x, y) });
+      q.push([nx, ny, nd]);
     }
   }
   const res = [];
@@ -201,7 +217,7 @@ function targetTiles(st, u, actId) {
 function behindTile(st, t, u) {
   const [dx, dy] = DIRS[t.facing];
   const bx = t.x - dx, by = t.y - dy, tile = tileAt(st, bx, by);
-  if (!tile) return null;
+  if (blocked(tile)) return null;
   const o = unitAt(st, bx, by);
   if (o && o !== u) return null;
   return [bx, by];
@@ -318,6 +334,10 @@ function damage(st, t, v, src) {
 /** Thin ice cracks under a heavy unit that stops on it. */
 function settleOn(st, u) {
   const t = tileAt(st, u.x, u.y);
+  if (t.t === 'q' && !has(u, 'steady') && st.cfg.quicksand_slow > 0) {
+    u.slow = Math.max(u.slow, st.cfg.quicksand_slow);
+    st.events.push({ k: 'status', id: u.id, s: 'Slow' }); log(st, `${u.name} sinks into quicksand.`);
+  }
   if (t.t === 'i' && heavy(u) && !has(u, 'icewalk')) {
     t.t = 'l';
     st.events.push({ k: 'crack', x: u.x, y: u.y });
@@ -335,9 +355,9 @@ function push(st, t, fx, fy, n) {
   for (let i = 0; i < n && t.alive; i++) {
     const nx = t.x + dir[0], ny = t.y + dir[1], nt = tileAt(st, nx, ny), ct = tileAt(st, t.x, t.y);
     const blocker = nt && unitAt(st, nx, ny);
-    if (!nt || nt.h - ct.h > 1 || blocker) {
+    if (blocked(nt) || nt.h - ct.h > 1 || blocker) {
       const v = Math.max(1, Math.round(t.maxhp * st.cfg.bump_dmg));
-      log(st, `${t.name} slams into ${!nt ? 'the edge' : blocker ? blocker.name : 'the wall'}.`);
+      log(st, `${t.name} slams into ${!nt ? 'the edge' : blocker ? blocker.name : 'an obstacle'}.`);
       damage(st, t, v, null);
       if (blocker) damage(st, blocker, v, null);
       break;

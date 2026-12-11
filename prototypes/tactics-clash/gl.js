@@ -247,7 +247,24 @@ const TILE_COLORS = {
   t: { top: '#a39a8c', top2: '#9a9183', side: '#665d52' },
   l: { top: '#9fd3e0', top2: '#94cad8', side: '#5d8796' },
   i: { top: '#d3ecf0', top2: '#c8e4ea', side: '#82a4ae' },
+  a: { top: '#8d837b', top2: '#857b73', side: '#5a4f4a' },   // ash
+  v: { top: '#ff7a1c', top2: '#ff8d2c', side: '#6a2c1a' },   // lava
+  k: { top: '#625b58', top2: '#5a5451', side: '#3c3537' },   // basalt
+  n: { top: '#9cbf6a', top2: '#93b663', side: '#7a5e42' },   // grass
+  m: { top: '#5f9a4a', top2: '#589245', side: '#6b5238' },   // moss
+  c: { top: '#b9b2a2', top2: '#b0a998', side: '#7d7466' },   // cobble
+  f: { top: '#7a9e55', top2: '#739650', side: '#6b5238' },   // forest floor under a tree
+  w: { top: '#a8a090', top2: '#a09888', side: '#7a7262' },   // ruin wall
+  d: { top: '#e8cf96', top2: '#e1c78c', side: '#b08a55' },   // sand
+  q: { top: '#c5a066', top2: '#bf9a60', side: '#9a7a48' },   // quicksand
+  u: { top: '#d39a6a', top2: '#cb9262', side: '#a5643e' },   // sandstone
+  x: { top: '#a89a86', top2: '#a0927e', side: '#7a6e5e' },   // boulder
+  e: { top: '#8fa36a', top2: '#879b63', side: '#5e5440' },   // marsh grass
+  b: { top: '#6c6a44', top2: '#646240', side: '#4e4632' },   // bog
+  o: { top: '#3f7d92', top2: '#3a7589', side: '#2a5262' },   // deep water
+  j: { top: '#8a7552', top2: '#826d4b', side: '#5e4c34' },   // mud bank
 };
+const LIP = { s: '#f4f8fc', r: '#f4f8fc', t: '#f4f8fc', n: '#7fae55', m: '#5f9a4a', f: '#7fae55', e: '#93a86c', d: '#f0dcaa', q: '#d8b67a', u: '#e6b27e', j: '#8f9a5a' };
 /** Build one mesh for the whole board with vertex colours. */
 function buildBoard(tiles) {
   const o = { pos: [], nor: [], col: [] }, H = tiles.length, W = tiles[0].length;
@@ -270,7 +287,7 @@ function buildBoard(tiles) {
       const nb = tiles[ny] && tiles[ny][nx], bottom = nb ? nb.h * HU : base;
       if (bottom >= top - 0.02) continue;
       const band = Math.min(0.1, top - 0.02 - bottom);
-      quad([p[0], top - 0.02 - band, p[1]], [q[0], top - 0.02 - band, q[1]], [q[0], top - 0.02, q[1]], [p[0], top - 0.02, p[1]], n, t.t === 'l' || t.t === 'i' ? hexRGB(c.side) : snow);
+      quad([p[0], top - 0.02 - band, p[1]], [q[0], top - 0.02 - band, q[1]], [q[0], top - 0.02, q[1]], [p[0], top - 0.02, p[1]], n, LIP[t.t] ? hexRGB(LIP[t.t]) : sc.map(v => Math.min(1, v * 1.25)));
       const shade = (x * 7 + y * 3) % 3 * 0.03;
       quad([p[0], bottom, p[1]], [q[0], bottom, q[1]], [q[0], top - 0.02 - band, q[1]], [p[0], top - 0.02 - band, p[1]], n, sc.map(v => v - shade));
       // ink: corner lines and a hand-drawn hatch stroke on the rock face
@@ -295,6 +312,17 @@ function buildBoard(tiles) {
         quad([x + ax - ox, yy, y + az - oz], [x + bx - ox, yy, y + bz - oz], [x + bx + ox, yy, y + bz + oz], [x + ax + ox, yy, y + az + oz], [0, 1, 0], cc); };
       seg(-0.3, -0.25, 0.05, 0.05); seg(0.05, 0.05, 0.35, -0.1); seg(0.05, 0.05, 0.0, 0.38); seg(-0.3, -0.25, -0.38, 0.1);
     }
+    const yy2 = top + 0.004, line = (ax, az, bx, bz, col, w2) => { const dx = bz - az, dz = -(bx - ax), l = Math.hypot(dx, dz) || 1, w = w2 || 0.018;
+      const ox = dx / l * w, oz = dz / l * w; quad([x + ax - ox, yy2, y + az - oz], [x + bx - ox, yy2, y + bz - oz], [x + bx + ox, yy2, y + bz + oz], [x + ax + ox, yy2, y + az + oz], [0, 1, 0], col); };
+    const vary = ((x * 13 + y * 7) % 5) * 0.04;
+    if (t.t === 'v') { const cc = hexRGB('#5a1e10'); line(-0.35, -0.1 + vary, 0.0, 0.05, cc, 0.03); line(0.0, 0.05, 0.3, -0.2, cc, 0.03); line(0.0, 0.05, 0.1, 0.38, cc, 0.03); line(-0.2, 0.3, -0.38, 0.38 - vary, hexRGB('#ffd25a'), 0.02); }
+    if (t.t === 'm' || t.t === 'n' || t.t === 'e') { const cc = hexRGB(t.t === 'm' ? '#3f7434' : t.t === 'e' ? '#6a7d48' : '#6f9a4a');
+      for (const [ax, az] of [[-0.25 + vary, -0.2], [0.15, 0.1 + vary], [-0.1, 0.3], [0.28, -0.28 + vary]]) { line(ax, az, ax - 0.04, az - 0.1, cc, 0.012); line(ax, az, ax + 0.04, az - 0.1, cc, 0.012); } }
+    if (t.t === 'd' || t.t === 'u') { const cc = hexRGB(t.t === 'd' ? '#c9ac72' : '#b47a4c'); for (const k of [-0.25, 0.05, 0.3]) line(-0.35, k + vary - 0.08, 0.35, k - 0.05 + vary, cc, 0.012); }
+    if (t.t === 'q') { const cc = hexRGB('#8e6c3c'); for (const r of [0.3, 0.18, 0.07]) { line(-r, -r, r, -r, cc, 0.012); line(r, -r, r, r, cc, 0.012); line(r, r, -r, r, cc, 0.012); line(-r, r, -r, -r, cc, 0.012); } }
+    if (t.t === 'b') { const cc = hexRGB('#4a4a2e'); line(-0.3, -0.1, 0.1, -0.15, cc, 0.05); line(0.0, 0.2, 0.3, 0.25, cc, 0.04); }
+    if (t.t === 'o') { const cc = hexRGB('#9fd3e0'); line(-0.3, -0.1 + vary, 0.0, -0.1 + vary, cc, 0.015); line(0.05, 0.2, 0.3, 0.2, cc, 0.015); }
+    if (t.t === 'c' || t.t === 'w') { const cc = hexRGB('#6e665a'); line(-0.5, 0, 0.5, 0, cc, 0.01); line(0, -0.5, 0, 0, cc, 0.01); line(0.25, 0, 0.25, 0.5, cc, 0.01); line(-0.25, 0, -0.25, 0.5, cc, 0.01); }
     // lake: glints
     if (t.t === 'l') {
       const cc = hexRGB('#ffffff'), yy = top + 0.004;
@@ -447,16 +475,59 @@ function drawParts(parts, world, o = {}) {
   }
 }
 
-/** Snowy pines around the board edge for scenery (positions fixed). */
-function sceneryParts(w, h) {
+/** Scenery around the board edge, by biome (positions fixed). */
+function sceneryParts(w, h, biome) {
   const out = [], spots = [];
   for (let i = 0; i < w; i += 2) { spots.push([i - 0.2, -1.4], [i + 0.6, h + 0.5]); }
   for (let j = 1; j < h; j += 2) { spots.push([-1.4, j], [w + 0.5, j - 0.6]); }
   spots.forEach(([x, z], k) => {
-    const s = 0.8 + (k * 37 % 5) * 0.08;
-    out.push(P('cyl', C(T(x, -0.55, z), S(0.08, 0.3, 0.08)), '#5b3b26'));
-    out.push(P('cone', C(T(x, -0.2 + 0.25 * s, z), S(0.38 * s, 0.6 * s, 0.38 * s)), '#2f6b55', { gloss: 0.3 }));
-    out.push(P('cone', C(T(x, 0.12 + 0.35 * s, z), S(0.28 * s, 0.45 * s, 0.28 * s)), '#e9f3fa', { gloss: 0.5 }));
+    const s = 0.8 + (k * 37 % 5) * 0.08, alt = k % 3 === 0;
+    if (biome === 'ash') {
+      if (alt) out.push(P('sphere', C(T(x, -0.45, z), S(0.35 * s, 0.25 * s, 0.3 * s)), '#3c3537', { gloss: 0.2 }));
+      else { out.push(P('taper', C(T(x, -0.2, z), S(0.06, 0.8 * s, 0.06)), '#2a2220'));
+        out.push(P('taper', C(T(x + 0.12, 0.12, z), RZ(-0.8), S(0.03, 0.35, 0.03)), '#2a2220')); out.push(P('taper', C(T(x - 0.1, 0.0, z), RZ(0.9), S(0.025, 0.3, 0.025)), '#2a2220')); }
+    } else if (biome === 'moss') {
+      out.push(P('cyl', C(T(x, -0.4, z), S(0.09, 0.6, 0.09)), '#5b3b26'));
+      out.push(P('sphere', C(T(x, 0.15 * s, z), S(0.42 * s, 0.36 * s, 0.42 * s)), '#3f7a3a', { gloss: 0.1 }));
+      out.push(P('sphere', C(T(x + 0.18, 0.32 * s, z - 0.1), S(0.26 * s, 0.24 * s, 0.26 * s)), '#4f8c44', { gloss: 0.1 }));
+    } else if (biome === 'sand') {
+      if (alt) out.push(P('sphere', C(T(x, -0.45, z), S(0.32 * s, 0.22 * s, 0.28 * s)), '#c98e5c', { gloss: 0.1 }));
+      else { out.push(P('cyl', C(T(x, -0.15, z), S(0.09, 0.9 * s, 0.09)), '#4f8a4a'));
+        out.push(P('cyl', C(T(x + 0.13, 0.05, z), S(0.06, 0.3, 0.06)), '#4f8a4a')); out.push(P('cyl', C(T(x + 0.08, -0.08, z), RZ(1.57), S(0.05, 0.12, 0.05)), '#4f8a4a')); }
+    } else if (biome === 'marsh') {
+      for (let r = 0; r < 4; r++) out.push(P('cone', C(T(x + (r - 1.5) * 0.08, -0.25, z + (r % 2) * 0.08), RZ((r - 1.5) * 0.12), S(0.025, 0.9 * s, 0.025)), r % 2 ? '#7a8a44' : '#5e6e34'));
+      if (alt) out.push(P('sphere', C(T(x, -0.55, z), S(0.35, 0.08, 0.3)), '#3f7d92', { gloss: 0.4 }));
+    } else {
+      out.push(P('cyl', C(T(x, -0.55, z), S(0.08, 0.3, 0.08)), '#5b3b26'));
+      out.push(P('cone', C(T(x, -0.2 + 0.25 * s, z), S(0.38 * s, 0.6 * s, 0.38 * s)), '#2f6b55', { gloss: 0.3 }));
+      out.push(P('cone', C(T(x, 0.12 + 0.35 * s, z), S(0.28 * s, 0.45 * s, 0.28 * s)), '#e9f3fa', { gloss: 0.5 }));
+    }
   });
+  return out;
+}
+
+/** 3D props standing on tiles: trees, wall battlements, boulders, reeds, ice spikes on towers. */
+function tileProps(tiles, biome) {
+  const out = [];
+  tiles.forEach((row, y) => row.forEach((t, x) => {
+    const top = t.h * HU, v = (x * 7 + y * 11) % 4;
+    if (t.t === 'f') {
+      out.push(P('cyl', C(T(x, top + 0.3, y), S(0.09, 0.6, 0.09)), '#5b3b26', { gloss: 0.1 }));
+      out.push(P('sphere', C(T(x, top + 0.85, y), S(0.42, 0.38, 0.42)), v % 2 ? '#3f7a3a' : '#4a8540', { gloss: 0.1 }));
+      out.push(P('sphere', C(T(x + 0.15, top + 1.12, y - 0.1), S(0.28, 0.26, 0.28)), '#58944a', { gloss: 0.1 }));
+      out.push(P('sphere', C(T(x - 0.18, top + 1.0, y + 0.12), S(0.24, 0.22, 0.24)), '#3a6e34', { gloss: 0.1 }));
+    } else if (t.t === 'w') {
+      for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) out.push(P('box', C(T(x + dx, top + 0.12, y + dz), S(0.24, 0.24, 0.24)), '#a8a090', { gloss: 0.1 }));
+      out.push(P('hemi', C(T(x + 0.1, top + 0.01, y - 0.05), S(0.25, 0.04, 0.2)), '#5f9a4a', { gloss: 0 }));
+    } else if (t.t === 'x') {
+      const col = biome === 'ash' ? '#3c3537' : biome === 'sand' ? '#b9805a' : '#8a8274';
+      out.push(P('sphere', C(T(x - 0.05, top + 0.22, y), RY(v), S(0.38, 0.3, 0.34)), col, { gloss: 0.15 }));
+      out.push(P('sphere', C(T(x + 0.22, top + 0.12, y + 0.2), S(0.18, 0.14, 0.16)), col, { gloss: 0.15 }));
+    } else if (t.t === 'b' && v < 2) {
+      for (let r = 0; r < 3; r++) out.push(P('cone', C(T(x - 0.25 + r * 0.06, top + 0.25, y + 0.25 - r * 0.05), RZ((r - 1) * 0.15), S(0.018, 0.5, 0.018)), '#6e7e3c'));
+    } else if (t.t === 'v' && v === 0) {
+      out.push(P('sphere', C(T(x + 0.2, top + 0.03, y - 0.15), S(0.1, 0.05, 0.1)), '#ffcf4a', { emit: 0.8, noInk: true }));
+    }
+  }));
   return out;
 }

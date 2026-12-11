@@ -21,6 +21,7 @@ After play: make a second gmae mdoe for 6v6 and slightly larger maps
 After play: l` of a more huminoid style and mroe of a not round shiny toy but detailed life like `
 After play: give me 2 options relistic non huminoid animals with detail and one of humans and huminoid  races
 After play: the beast is my favorite art style
+After play: now make 5 maps
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -63,6 +64,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - [x] Deterministic damage with preview (facing + elevation), one signature ability per job
 - [x] Frostpeak Fortress 10x10 (1v1), Frostpeak Crossing 13x13 (1v1v1): towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
 - [x] Reach shown, damage preview, undo move before acting, goal always on screen
+- [x] 5 maps, any map in any mode: Frostpeak (snow, thin ice, frozen lake), Ashveil Caldera (lava burns, basalt island), Mosswall Ruins (trees and ruin walls block, moss heals), Sunscar Dunes (quicksand Slows, dunes and mesas), Saltmarsh Delta (deep channels block, bog costs double move, mud banks)
 - [x] Two unit looks, Folk and Beasts, switchable by each player
 - [x] Modes: 1v1, 1v1v1 free-for-all, and Warfront 6v6 on the 13x13 Frostpeak Warfront
 - [ ] Online by room code (peer-to-peer, intents only) and same-screen hotseat
@@ -76,6 +78,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - online play · in the slice
 - 1v1v1 mode · in the slice
 - 6v6 Warfront mode · in the slice
+- 5 maps with their own terrain rules · in the slice
 - matchmaking / ranked ladder · later
 
 ## Keep
@@ -93,7 +96,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 
 ## Out of scope
 - Matchmaking, Elo / ranked ladder, seasons: needs a server
-- Ashveil Caldera and Mosswall Ruins maps, Siege mode: add it as a feature
+- Siege mode (hold the centre): add it as a feature
 - hand-drawn 2D sprites (FFT-style, drawn per facing): change it after play
 - Bans phase: add it as a feature
 - Godot port: /setup-engine after you've played it
