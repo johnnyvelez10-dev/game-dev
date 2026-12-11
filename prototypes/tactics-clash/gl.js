@@ -55,29 +55,31 @@ function hexRGB(h) {
 
 const VS = `
 attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
-uniform mat4 uModel, uVP; uniform mat3 uNM;
+uniform mat4 uModel, uVP; uniform mat3 uNM; uniform float uOutline;
 varying vec3 vN; varying vec3 vC; varying vec3 vW;
-void main(){ vec4 w = uModel*vec4(aPos,1.0); vW = w.xyz; vN = normalize(uNM*aNor); vC = aCol; gl_Position = uVP*w; }`;
+void main(){ vec3 wn = normalize(uNM*aNor); vec4 w = uModel*vec4(aPos,1.0); w.xyz += wn*uOutline;
+  vW = w.xyz; vN = wn; vC = aCol; gl_Position = uVP*w; }`;
+// Cel shading: flat painted bands (light, mid, shadow) with a cool shadow tint and a hard
+// highlight; uInk draws the flat dark outline pass.
 const FS = `
 precision mediump float;
 varying vec3 vN; varying vec3 vC; varying vec3 vW;
-uniform vec3 uColor; uniform vec3 uView; uniform float uGloss; uniform float uAlpha; uniform float uFlash; uniform float uEmit;
+uniform vec3 uColor; uniform vec3 uView; uniform float uGloss; uniform float uAlpha; uniform float uFlash; uniform float uEmit; uniform float uInk;
 void main(){
+  if (uInk > 0.5) { gl_FragColor = vec4(uColor, uAlpha); return; }
   vec3 n = normalize(vN); vec3 V = normalize(uView);
-  vec3 L = normalize(V*0.55 + vec3(0.25, 0.8, 0.0));
+  vec3 L = normalize(V*0.45 + vec3(0.35, 0.85, -0.1));
   vec3 base = uColor*vC;
-  float hemi = n.y*0.5+0.5;
-  vec3 amb = mix(vec3(0.55,0.5,0.55), vec3(0.8,0.88,1.0), hemi);
-  float wrap = max(dot(n,L)*0.6+0.4, 0.0);
-  vec3 H = normalize(L+V); float spec = pow(max(dot(n,H),0.0), 80.0) * (0.15 + 0.85*uGloss);
-  vec3 R = reflect(-V, n);
-  vec3 sky = mix(vec3(0.35,0.45,0.6), vec3(0.85,0.93,1.0), smoothstep(-0.2,0.7,R.y));
-  float fres = pow(1.0-max(dot(n,V),0.0), 3.0);
-  vec3 col = base*(amb*0.35 + wrap*0.85) + spec*vec3(1.0) + sky*fres*0.35*uGloss;
-  col += vec3(0.6,0.8,1.0)*fres*0.12;
-  col = mix(col, vec3(1.0), uFlash) + base*uEmit;
+  float d = dot(n, L);
+  float band = d > 0.45 ? 1.0 : (d > 0.0 ? 0.8 : 0.62);
+  vec3 tint = d > 0.45 ? vec3(1.0, 0.98, 0.94) : (d > 0.0 ? vec3(0.93, 0.92, 1.0) : vec3(0.8, 0.8, 1.0));
+  vec3 col = base*band*tint;
+  vec3 H = normalize(L+V);
+  col += vec3(1.0)*step(0.992, dot(n,H))*0.16*uGloss;
+  col = mix(col, vec3(1.0), uFlash) + base*uEmit*0.6;
   gl_FragColor = vec4(col, uAlpha);
 }`;
+const INK = [0.16, 0.11, 0.12]; // outline colour: warm dark brown-black
 
 const R3 = {
   gl: null, prog: null, loc: {}, meshes: {}, canvas: null, scale: 1, vp: M4.id(), view: [0, 1, 0],
@@ -91,7 +93,7 @@ const R3 = {
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
     this.prog = p; gl.useProgram(p);
     for (const n of ['aPos', 'aNor', 'aCol']) this.loc[n] = gl.getAttribLocation(p, n);
-    for (const n of ['uModel', 'uVP', 'uNM', 'uColor', 'uView', 'uGloss', 'uAlpha', 'uFlash', 'uEmit']) this.loc[n] = gl.getUniformLocation(p, n);
+    for (const n of ['uModel', 'uVP', 'uNM', 'uColor', 'uView', 'uGloss', 'uAlpha', 'uFlash', 'uEmit', 'uInk', 'uOutline']) this.loc[n] = gl.getUniformLocation(p, n);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     this.meshes = {
       sphere: this.mesh(genSphere(cheap ? 12 : 20, cheap ? 9 : 14)), cyl: this.mesh(genCyl(cheap ? 10 : 18)),
@@ -125,7 +127,7 @@ const R3 = {
     this.vp = M4.mul(M4.ortho(-halfW, halfW, -halfH, halfH, 0.1, 100), M4.lookAt(eye, target, [0, 1, 0]));
     const vl = Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]);
     this.view = [(eye[0] - target[0]) / vl, (eye[1] - target[1]) / vl, (eye[2] - target[2]) / vl];
-    this.rect = rect;
+    this.rect = rect; this.inkW = Math.max(0.026, halfH * 0.0075); // outline thickness follows the zoom
     const gp = this.gl; gp.uniformMatrix4fv(this.loc.uVP, false, this.vp); gp.uniform3fv(this.loc.uView, this.view);
   },
   /** World point → stage px for the current camera. */
@@ -142,10 +144,13 @@ const R3 = {
     gl.uniformMatrix4fv(L.uModel, false, model); gl.uniformMatrix3fv(L.uNM, false, normalMat(model));
     gl.uniform3fv(L.uColor, color); gl.uniform1f(L.uGloss, opt.gloss ?? 0.7); gl.uniform1f(L.uAlpha, opt.alpha ?? 1);
     gl.uniform1f(L.uFlash, opt.flash || 0); gl.uniform1f(L.uEmit, opt.emit || 0);
+    gl.uniform1f(L.uInk, opt.ink ? 1 : 0); gl.uniform1f(L.uOutline, opt.ink ? opt.ink : 0);
+    if (opt.ink) gl.cullFace(gl.FRONT);
     if (opt.alpha != null && opt.alpha < 1) gl.depthMask(false);
     if (opt.noCull) gl.disable(gl.CULL_FACE);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.n);
     if (opt.noCull) gl.enable(gl.CULL_FACE);
+    if (opt.ink) gl.cullFace(gl.BACK);
     gl.depthMask(true);
   },
 };
@@ -223,11 +228,11 @@ function genFan(seg) { // half-disc in the XY plane, thickness along Z
 // ---- The board -------------------------------------------------------------------------
 const HU = 0.42; // world units per height level
 const TILE_COLORS = {
-  s: { top: '#eef5fb', top2: '#e2ecf6', side: '#7c8a9c' },
-  r: { top: '#a9b3be', top2: '#9ea9b5', side: '#6a7584' },
-  t: { top: '#8f9bab', top2: '#86929f', side: '#566170' },
-  l: { top: '#9fdcf2', top2: '#93d3ec', side: '#5f8fa8' },
-  i: { top: '#cdeefa', top2: '#c2e8f7', side: '#7fa8bd' },
+  s: { top: '#f1efe6', top2: '#e6e6de', side: '#8d8a9a' },
+  r: { top: '#b7b2a6', top2: '#aca79b', side: '#7a7266' },
+  t: { top: '#a39a8c', top2: '#9a9183', side: '#665d52' },
+  l: { top: '#9fd3e0', top2: '#94cad8', side: '#5d8796' },
+  i: { top: '#d3ecf0', top2: '#c8e4ea', side: '#82a4ae' },
 };
 /** Build one mesh for the whole board with vertex colours. */
 function buildBoard(tiles) {
@@ -235,11 +240,11 @@ function buildBoard(tiles) {
   const quad = (a, b, c, d, n, col) => { o.pos.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) { o.nor.push(...n); o.col.push(...col); } };
   const base = -0.7;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const t = tiles[y][x], c = TILE_COLORS[t.t], top = t.h * HU, g = 0.03;
+    const t = tiles[y][x], c = TILE_COLORS[t.t], top = t.h * HU, g = 0.035;
     const tc = hexRGB((x + y) % 2 ? c.top : c.top2), sc = hexRGB(c.side), snow = hexRGB('#f4f8fc');
     quad([x - 0.5 + g, top, y + 0.5 - g], [x + 0.5 - g, top, y + 0.5 - g], [x + 0.5 - g, top, y - 0.5 + g], [x - 0.5 + g, top, y - 0.5 + g], [0, 1, 0], tc);
     // bevel rim
-    const rim = hexRGB(t.t === 'l' || t.t === 'i' ? '#e9fbff' : '#ffffff');
+    const rim = INK;
     quad([x - 0.5, top - 0.02, y + 0.5], [x + 0.5, top - 0.02, y + 0.5], [x + 0.5 - g, top, y + 0.5 - g], [x - 0.5 + g, top, y + 0.5 - g], [0, 0.7, 0.7], rim);
     quad([x + 0.5, top - 0.02, y - 0.5], [x - 0.5, top - 0.02, y - 0.5], [x - 0.5 + g, top, y - 0.5 + g], [x + 0.5 - g, top, y - 0.5 + g], [0, 0.7, -0.7], rim);
     quad([x + 0.5, top - 0.02, y + 0.5], [x + 0.5, top - 0.02, y - 0.5], [x + 0.5 - g, top, y - 0.5 + g], [x + 0.5 - g, top, y + 0.5 - g], [0.7, 0.7, 0], rim);
@@ -254,6 +259,19 @@ function buildBoard(tiles) {
       quad([p[0], top - 0.02 - band, p[1]], [q[0], top - 0.02 - band, q[1]], [q[0], top - 0.02, q[1]], [p[0], top - 0.02, p[1]], n, t.t === 'l' || t.t === 'i' ? hexRGB(c.side) : snow);
       const shade = (x * 7 + y * 3) % 3 * 0.03;
       quad([p[0], bottom, p[1]], [q[0], bottom, q[1]], [q[0], top - 0.02 - band, q[1]], [p[0], top - 0.02 - band, p[1]], n, sc.map(v => v - shade));
+      // ink: corner lines and a hand-drawn hatch stroke on the rock face
+      const ex = (q[0] - p[0]), ez = (q[1] - p[1]), lw = 0.035, o = 0.003;
+      const kx = n[0] * o, kz = n[2] * o;
+      quad([p[0] + kx, bottom, p[1] + kz], [p[0] + ex * lw + kx, bottom, p[1] + ez * lw + kz], [p[0] + ex * lw + kx, top - 0.02, p[1] + ez * lw + kz], [p[0] + kx, top - 0.02, p[1] + kz], n, INK);
+      quad([q[0] - ex * lw + kx, bottom, q[1] - ez * lw + kz], [q[0] + kx, bottom, q[1] + kz], [q[0] + kx, top - 0.02, q[1] + kz], [q[0] - ex * lw + kx, top - 0.02, q[1] - ez * lw + kz], n, INK);
+      const hh = top - 0.02 - band - bottom;
+      if (hh > 0.3) for (let k = 0; k < 2; k++) {
+        const fx = 0.3 + 0.35 * k + ((x + y + k) % 3) * 0.05, y0 = bottom + hh * (0.25 + 0.1 * k), y1 = y0 + Math.min(0.28, hh * 0.4);
+        const ax = p[0] + ex * fx + kx, az = p[1] + ez * fx + kz, w2 = 0.012;
+        quad([ax, y0, az], [ax + ex * w2, y0, az + ez * w2], [ax + ex * (w2 + 0.06), y1, az + ez * (w2 + 0.06)], [ax + ex * 0.06, y1, az + ez * 0.06], n, sc.map(v => v * 0.6));
+      }
+      // ink line along the bottom of the snow band
+      quad([p[0] + kx, top - 0.02 - band - 0.012, p[1] + kz], [q[0] + kx, top - 0.02 - band - 0.012, q[1] + kz], [q[0] + kx, top - 0.02 - band + 0.004, q[1] + kz], [p[0] + kx, top - 0.02 - band + 0.004, p[1] + kz], n, sc.map(v => v * 0.55));
     }
     // thin ice: crack lines
     if (t.t === 'i') {
@@ -295,75 +313,91 @@ const P = (mesh, m, color, opt) => ({ mesh, m, color: typeof color === 'string' 
 const T = M4.T, S = M4.S, RX = M4.RX, RY = M4.RY, RZ = M4.RZ, C = M4.chain;
 
 /**
- * Build the parts of a chibi figure (front faces +Z, feet at y=0, about 1.25 tall).
- * team: hex colour. Returns [{mesh, m, color, opt}].
+ * Build the parts of a figure: realistic proportions (head about 1/6 of the height), animal-folk
+ * heads, clothes by armour class, job headgear and weapon. Front faces +Z, feet at y=0, about
+ * 1.45 tall to the top of the head. team: hex colour. Returns [{mesh, m, color, opt}].
  */
 function figureParts(race, job, weaponType, team) {
   const L = RACE_LOOK[race], J = JOBS[job], out = [], fur = L.fur;
-  const glossFur = { gloss: 0.55 }, metal = { gloss: 1 };
-  const bodyS = race === 'armadillo' ? [0.29, 0.27, 0.27] : race === 'chicken' ? [0.27, 0.28, 0.26] : [0.22, 0.25, 0.2];
-  const headR = race === 'armadillo' ? 0.28 : 0.31, headY = race === 'armadillo' ? 0.8 : 0.86;
-  // feet
-  const footC = race === 'chicken' ? L.feet : fur;
-  out.push(P('sphere', C(T(-0.11, 0.05, 0.05), S(0.08, 0.06, 0.12)), footC, glossFur));
-  out.push(P('sphere', C(T(0.11, 0.05, 0.05), S(0.08, 0.06, 0.12)), footC, glossFur));
-  // body
-  out.push(P('sphere', C(T(0, 0.38, 0), S(...bodyS)), fur, glossFur));
-  // clothes by armor class
-  const armor = J.armor;
-  if (armor === 'heavy') {
-    out.push(P('sphere', C(T(0, 0.4, 0.01), S(bodyS[0] * 1.08, bodyS[1] * 0.85, bodyS[2] * 1.08)), ARMOR_LOOK.heavy, metal));
-    out.push(P('ring', C(T(0, 0.27, 0), S(bodyS[0] * 0.98, 0.25, bodyS[2] * 0.98)), team, metal));
-    out.push(P('sphere', C(T(-0.27, 0.52, 0), S(0.11, 0.09, 0.11)), ARMOR_LOOK.heavy, metal));
-    out.push(P('sphere', C(T(0.27, 0.52, 0), S(0.11, 0.09, 0.11)), ARMOR_LOOK.heavy, metal));
-  } else if (armor === 'medium') {
-    out.push(P('sphere', C(T(0, 0.37, 0.01), S(bodyS[0] * 1.05, bodyS[1] * 0.8, bodyS[2] * 1.05)), ARMOR_LOOK.medium, { gloss: 0.3 }));
-    out.push(P('ring', C(T(0, 0.58, 0), S(0.17, 0.35, 0.17)), team));
-  } else if (armor === 'light') {
-    out.push(P('sphere', C(T(0, 0.37, 0.01), S(bodyS[0] * 1.06, bodyS[1] * 0.82, bodyS[2] * 1.06)), team, { gloss: 0.8 }));
-    out.push(P('ring', C(T(0, 0.3, 0), S(bodyS[0] * 0.95, 0.2, bodyS[2] * 0.95)), '#2b2b3a'));
-  } else { // robe: flared cone to the ground
-    out.push(P('cone', C(T(0, 0.33, 0), S(0.3, 0.6, 0.28)), team, { gloss: 0.6 }));
-    out.push(P('ring', C(T(0, 0.08, 0), S(0.27, 0.3, 0.25)), '#f6e7b5', { gloss: 0.9 }));
-  }
-  // arms / hands
-  out.push(P('sphere', C(T(-0.27, 0.36, 0.08), S(0.07, 0.07, 0.07)), fur, glossFur));
-  out.push(P('sphere', C(T(0.27, 0.36, 0.08), S(0.07, 0.07, 0.07)), fur, glossFur));
-  // head
-  out.push(P('sphere', C(T(0, headY, 0), S(headR, headR * 0.95, headR)), fur, glossFur));
-  // eyes with glints
+  const matte = { gloss: 0.15 }, cloth = { gloss: 0.1 }, metal = { gloss: 0.7 };
+  const bulk = race === 'armadillo' ? 1.12 : race === 'chicken' ? 1.04 : 0.94; // build width by race
+  const armor = J.armor, legC = armor === 'heavy' ? '#9aa3ad' : armor === 'medium' ? '#5a4632' : '#3b3242';
+  const bootC = race === 'chicken' ? L.feet : armor === 'heavy' ? '#6f7680' : '#4a3424';
+  // legs and boots
   for (const sx of [-1, 1]) {
-    out.push(P('sphere', C(T(sx * 0.11, headY + 0.03, headR * 0.86), S(0.045, 0.06, 0.03)), '#1d1a24', { gloss: 1 }));
-    out.push(P('sphere', C(T(sx * 0.11 + 0.015, headY + 0.055, headR * 0.86 + 0.02), S(0.015, 0.015, 0.01)), '#ffffff', { emit: 0.6 }));
+    out.push(P('cyl', C(T(sx * 0.085 * bulk, 0.27, 0), S(0.052 * bulk, 0.42, 0.055)), legC, armor === 'heavy' ? metal : cloth));
+    out.push(P('sphere', C(T(sx * 0.085 * bulk, 0.045, 0.035), S(0.06, 0.045, 0.1)), bootC, matte));
   }
-  // race features
+  // hips and torso
+  out.push(P('sphere', C(T(0, 0.52, 0), S(0.15 * bulk, 0.1, 0.11)), legC, cloth));
+  out.push(P('sphere', C(T(0, 0.75, 0), S(0.165 * bulk, 0.25, 0.115)), fur, matte));
+  // clothes by armour class
+  if (armor === 'heavy') {
+    out.push(P('sphere', C(T(0, 0.78, 0.008), S(0.18 * bulk, 0.24, 0.13)), '#b9c1ca', metal));
+    out.push(P('box', C(T(0, 0.6, 0.115), S(0.16 * bulk, 0.34, 0.02)), team, cloth));
+    out.push(P('ring', C(T(0, 0.55, 0), S(0.15 * bulk, 0.3, 0.115)), '#5b4630', matte));
+    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.19 * bulk, 0.93, 0), S(0.085, 0.06, 0.085)), '#b9c1ca', metal));
+  } else if (armor === 'medium') {
+    out.push(P('sphere', C(T(0, 0.74, 0.006), S(0.175 * bulk, 0.24, 0.125)), '#7a5a3a', matte));
+    out.push(P('box', C(T(0, 0.75, 0.1), RZ(0.6), S(0.05, 0.42, 0.03)), team, cloth));
+    out.push(P('ring', C(T(0, 0.55, 0), S(0.15 * bulk, 0.3, 0.115)), '#3a2a1a', matte));
+  } else if (armor === 'light') {
+    out.push(P('sphere', C(T(0, 0.75, 0.006), S(0.172 * bulk, 0.245, 0.122)), team, cloth));
+    out.push(P('ring', C(T(0, 0.56, 0), S(0.15 * bulk, 0.3, 0.115)), '#2a2230', matte));
+    out.push(P('cone', C(T(0, 0.46, 0), S(0.17 * bulk, 0.2, 0.13)), team, cloth));
+  } else { // robe to the ground
+    out.push(P('cone', C(T(0, 0.48, 0), S(0.24 * bulk, 0.98, 0.17)), team, cloth));
+    out.push(P('sphere', C(T(0, 0.78, 0.004), S(0.17 * bulk, 0.24, 0.12)), team, cloth));
+    out.push(P('ring', C(T(0, 0.95, 0), S(0.1, 0.4, 0.09)), '#e6d39a', matte));
+    out.push(P('ring', C(T(0, 0.04, 0), S(0.235 * bulk, 0.3, 0.165)), '#e6d39a', matte));
+  }
+  // arms: sleeve, forearm, hand
+  const sleeve = armor === 'heavy' ? '#b9c1ca' : armor === 'medium' ? '#7a5a3a' : team;
+  for (const sx of [-1, 1]) {
+    out.push(P('cyl', C(T(sx * 0.215 * bulk, 0.8, 0), RZ(sx * 0.12), S(0.045, 0.22, 0.045)), sleeve, armor === 'heavy' ? metal : cloth));
+    out.push(P('cyl', C(T(sx * 0.235 * bulk, 0.6, 0.03), RX(-0.25), S(0.038, 0.2, 0.038)), armor === 'robe' ? team : fur, cloth));
+    out.push(P('sphere', C(T(sx * 0.24 * bulk, 0.49, 0.06), S(0.042, 0.048, 0.042)), fur, matte));
+  }
+  // neck and head
+  out.push(P('cyl', C(T(0, 0.98, 0), S(0.055, 0.08, 0.055)), fur, matte));
+  const hy = 1.1, hr = 0.125;
   if (race === 'bunny') {
+    out.push(P('sphere', C(T(0, hy, 0), S(0.11, 0.125, 0.12)), fur, matte));
+    out.push(P('sphere', C(T(0, hy - 0.04, 0.085), S(0.06, 0.05, 0.06)), '#fbf6ec', matte));
+    out.push(P('sphere', C(T(0, hy - 0.02, 0.14), S(0.018, 0.014, 0.012)), L.nose, matte));
     for (const sx of [-1, 1]) {
-      out.push(P('sphere', C(T(sx * 0.12, headY + 0.42, -0.02), RZ(-sx * 0.18), S(0.075, 0.27, 0.055)), fur, glossFur));
-      out.push(P('sphere', C(T(sx * 0.125, headY + 0.42, 0.025), RZ(-sx * 0.18), S(0.04, 0.2, 0.02)), L.inner));
-      out.push(P('sphere', C(T(sx * 0.17, headY - 0.07, 0.24), S(0.05, 0.035, 0.02)), '#f7b8c6', { gloss: 0.2 }));
+      out.push(P('sphere', C(T(sx * 0.05, hy + 0.21, -0.02), RZ(-sx * 0.12), RX(-0.15), S(0.035, 0.16, 0.022)), fur, matte));
+      out.push(P('sphere', C(T(sx * 0.05, hy + 0.21, 0.0), RZ(-sx * 0.12), RX(-0.15), S(0.018, 0.12, 0.01)), L.inner, { noInk: true, gloss: 0 }));
     }
-    out.push(P('sphere', C(T(0, headY - 0.04, headR * 0.97), S(0.035, 0.025, 0.025)), L.nose));
-    out.push(P('sphere', C(T(0, 0.3, -0.21), S(0.09, 0.09, 0.09)), '#ffffff', glossFur));
+    out.push(P('sphere', C(T(0, 0.5, -0.12), S(0.05, 0.05, 0.05)), '#ffffff', matte));
   } else if (race === 'armadillo') {
-    out.push(P('cone', C(T(0, headY - 0.06, headR + 0.08), RX(Math.PI / 2), S(0.11, 0.22, 0.1)), fur, glossFur));
-    out.push(P('sphere', C(T(0, headY - 0.06, headR + 0.19), S(0.045, 0.04, 0.04)), L.nose));
-    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.2, headY + 0.22, -0.02), S(0.07, 0.09, 0.04)), L.shell));
+    out.push(P('sphere', C(T(0, hy - 0.01, 0), S(0.105, 0.1, 0.12)), fur, matte));
+    out.push(P('cone', C(T(0, hy - 0.04, 0.15), RX(Math.PI / 2), S(0.055, 0.14, 0.045)), fur, matte));
+    out.push(P('sphere', C(T(0, hy - 0.04, 0.22), S(0.02, 0.018, 0.018)), L.nose, matte));
+    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.08, hy + 0.08, -0.03), S(0.03, 0.04, 0.015)), L.shell, matte));
+    out.push(P('hemi', C(T(0, hy + 0.035, -0.02), RX(-0.3), S(0.11, 0.07, 0.115)), L.shell, matte));
     // banded shell over the back
-    for (let i = 0; i < 4; i++) {
-      out.push(P('hemi', C(T(0, 0.34 + i * 0.03, -0.1 + i * 0.07 - 0.1), RX(-0.5 - i * 0.12), S(0.32 - i * 0.02, 0.3, 0.2)), i % 2 ? L.band : L.shell, { gloss: 0.9 }));
-    }
-    out.push(P('hemi', C(T(0, headY + 0.1, -0.05), RX(-0.35), S(headR * 1.02, headR * 0.7, headR * 0.95)), L.shell, { gloss: 0.9 }));
-    out.push(P('cone', C(T(0, 0.18, -0.38), RX(-1.9), S(0.06, 0.25, 0.06)), L.shell));
+    for (let i = 0; i < 5; i++) out.push(P('hemi', C(T(0, 0.92 - i * 0.1, -0.08), RX(-Math.PI / 2), S(0.2 * bulk - i * 0.01, 0.13, 0.07)), i % 2 ? L.band : L.shell, matte));
+    out.push(P('cone', C(T(0, 0.38, -0.18), RX(-2.2), S(0.04, 0.22, 0.04)), L.shell, matte));
   } else {
-    for (let i = 0; i < 3; i++) out.push(P('sphere', C(T(0, headY + headR - 0.02 + (i === 1 ? 0.05 : 0), -0.08 + i * 0.08), S(0.05, 0.08, 0.05)), L.comb));
-    out.push(P('cone', C(T(0, headY - 0.03, headR + 0.06), RX(Math.PI / 2), S(0.07, 0.14, 0.05)), L.beak, { gloss: 0.9 }));
-    out.push(P('sphere', C(T(0, headY - 0.13, headR - 0.02), S(0.04, 0.07, 0.03)), L.comb));
-    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.27, 0.42, -0.04), RZ(sx * 0.4), S(0.06, 0.15, 0.12)), fur, glossFur));
-    out.push(P('cone', C(T(0, 0.5, -0.27), RX(-0.6), S(0.12, 0.25, 0.06)), fur, glossFur));
+    out.push(P('sphere', C(T(0, hy, 0.01), S(0.1, 0.12, 0.11)), fur, matte));
+    out.push(P('cone', C(T(0, hy - 0.01, 0.15), RX(Math.PI / 2), S(0.035, 0.1, 0.028)), L.beak, matte));
+    out.push(P('sphere', C(T(0, hy - 0.08, 0.1), S(0.022, 0.045, 0.018)), L.comb, matte));
+    for (let i = 0; i < 3; i++) out.push(P('sphere', C(T(0, hy + 0.12 + (i === 1 ? 0.02 : 0), -0.05 + i * 0.05), S(0.022, 0.045, 0.028)), L.comb, matte));
+    for (let i = -1; i <= 1; i++) out.push(P('cone', C(T(i * 0.05, 0.62, -0.16), RX(-0.9), RZ(i * 0.35), S(0.04, 0.24, 0.015)), fur, matte));
   }
-  headgear(out, job, headY, headR, team);
-  weapon(out, weaponType);
+  // eyes: small and dark, no glints
+  const ez = race === 'armadillo' ? 0.1 : race === 'chicken' ? 0.098 : 0.1;
+  for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.048, hy + 0.025, ez), S(0.016, 0.02, 0.012)), '#1d1a24', { gloss: 0, noInk: true }));
+  // headgear: authored around a head of radius 0.31 at the origin, scaled down onto this head
+  const hg = []; headgear(hg, job, 0, 0.31, team);
+  const k = 0.47; // hats a little larger than the head for readability
+  for (const p of hg) out.push({ ...p, m: M4.mul(C(T(0, hy, 0), S(k, k, k)), p.m) });
+  // weapon: authored for a hand at (0.3, 0.38, 0.1); moved to this hand
+  const wp = []; weapon(wp, weaponType);
+  if (weaponType === 'fist') {
+    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.24 * bulk, 0.49, 0.06), S(0.06, 0.062, 0.06)), '#a8452c', metal));
+  } else for (const p of wp) out.push({ ...p, m: M4.chain(T(0.24 * bulk, 0.51, 0.06), S(0.85, 0.85, 0.85), T(-0.3, -0.38, -0.1), p.m) });
   return out;
 }
 
@@ -476,6 +510,12 @@ function ringParts(team) {
 
 /** Draw a list of parts with a world matrix and per-figure options. */
 function drawParts(parts, world, o = {}) {
+  if (!o.noInk && (o.alpha ?? 1) > 0.6) {
+    for (const p of parts) {
+      if (p.opt.noInk) continue;
+      R3.draw(R3.meshes[p.mesh], M4.mul(world, p.m), INK, { ink: R3.inkW * (p.opt.inkScale || 1), alpha: o.alpha ?? 1 });
+    }
+  }
   for (const p of parts) {
     R3.draw(R3.meshes[p.mesh], M4.mul(world, p.m), p.color, { ...p.opt, alpha: o.alpha ?? p.opt.alpha, flash: o.flash || 0,
       emit: (p.opt.emit || 0) + (o.emit || 0) });

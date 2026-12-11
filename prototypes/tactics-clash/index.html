@@ -11,35 +11,38 @@
   html, body { margin: 0; height: 100%; background: #0b1424; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; font-family: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif; color: #eaf3ff; }
   #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden;
-    background: radial-gradient(ellipse at 50% 30%, #cfe6f7 0%, #8fb7d8 38%, #3d5f86 75%, #1b2b45 100%); }
-  #stage.dark { background: radial-gradient(ellipse at 50% 20%, #2c4a72 0%, #172a48 55%, #0b1424 100%); }
+    background: radial-gradient(ellipse at 50% 35%, #f6efdd 0%, #e2d5b8 50%, #b3a385 85%, #8a7b63 100%); }
+  #stage.dark { background: radial-gradient(ellipse at 50% 20%, #3d3550 0%, #262033 60%, #16121d 100%); }
+  #paper { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .32; }
   #gl, #game { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
   #game { pointer-events: none; }
   #ui { position: absolute; inset: 0; pointer-events: none; }
   #ui * { box-sizing: border-box; }
   #ui .p { pointer-events: auto; }
-  .panel { background: linear-gradient(180deg, rgba(22,38,64,.93), rgba(12,22,40,.93)); border: 2px solid #4f79a8; border-radius: 14px;
-    box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); }
-  .btn { pointer-events: auto; cursor: pointer; border: 2px solid #9fd1ff; border-radius: 12px; color: #08223f; font: bold 16px 'Trebuchet MS', sans-serif;
-    background-color: #b8dcfc; background-image: linear-gradient(180deg, #e9f6ff, #a8d4fb 55%, #79b4ea); padding: 8px 16px; box-shadow: 0 3px 0 #2e5f92, 0 5px 10px rgba(0,0,0,.3); }
-  .btn:hover { filter: brightness(1.08); } .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #2e5f92; }
-  .btn.gold { background-color: #ffd65c; background-image: linear-gradient(180deg, #fff6d0, #ffd65c 55%, #f2a91c); border-color: #ffe9a0; box-shadow: 0 3px 0 #9a6300, 0 5px 10px rgba(0,0,0,.3); color: #3a2400; }
-  .btn.red { background-color: #ffa3a3; background-image: linear-gradient(180deg, #ffe0e0, #ff9b9b 55%, #e85d5d); border-color: #ffc4c4; box-shadow: 0 3px 0 #8a2525; color: #3a0808; }
-  .btn.on { outline: 3px solid #ffd65c; outline-offset: 1px; }
+  .panel { background: linear-gradient(180deg, rgba(40,48,98,.95), rgba(24,28,64,.95)); border: 3px solid #c9a86a; border-radius: 10px;
+    box-shadow: 0 0 0 2px #2a2016, 0 6px 16px rgba(30,20,10,.45), inset 0 0 0 2px rgba(255,236,190,.18); }
+  .btn { pointer-events: auto; cursor: pointer; border: 2px solid #4a3418; border-radius: 8px; color: #2e1f0c; font: bold 16px Georgia, 'Palatino Linotype', serif;
+    background-color: #efe0bb; background-image: linear-gradient(180deg, #fdf6e2, #ecdcb2 60%, #d9c18b); padding: 8px 16px; box-shadow: 0 3px 0 #4a3418, 0 5px 10px rgba(0,0,0,.3); }
+  .btn:hover { filter: brightness(1.06); } .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a3418; }
+  .btn.gold { background-color: #f2c45a; background-image: linear-gradient(180deg, #fff1c4, #f2c45a 60%, #d4952a); color: #2e1a00; }
+  .btn.red { background-color: #e8a090; background-image: linear-gradient(180deg, #fbe0d8, #e8a090 60%, #c96a55); color: #3a0e06; }
+  .btn.on { outline: 3px solid #fff1c4; outline-offset: 1px; box-shadow: 0 0 0 5px #4a3418, 0 3px 0 #4a3418; }
   .btn:disabled { filter: grayscale(.8) brightness(.7); cursor: not-allowed; }
   .btn.sm { font-size: 13px; padding: 5px 9px; border-radius: 9px; }
-  h1 { margin: 0; font-size: 64px; letter-spacing: 2px; color: #fff; text-shadow: 0 4px 0 #2e5f92, 0 8px 18px rgba(0,0,0,.45); }
-  h2 { margin: 0 0 6px; font-size: 22px; } h3 { margin: 4px 0; font-size: 15px; color: #bfe0ff; }
+  h1 { margin: 0; font: bold 68px Georgia, 'Palatino Linotype', 'Book Antiqua', serif; letter-spacing: 3px; color: #fbf1d6;
+    text-shadow: -3px -3px 0 #2a1a10, 3px -3px 0 #2a1a10, -3px 3px 0 #2a1a10, 3px 3px 0 #2a1a10, 0 6px 0 #6b4f2a, 0 10px 18px rgba(0,0,0,.4); }
+  h2 { margin: 0 0 6px; font: bold 22px Georgia, 'Palatino Linotype', serif; color: #f3dfae; } h3 { margin: 4px 0; font: bold 15px Georgia, serif; color: #e8cf96; }
   .abs { position: absolute; } .row { display: flex; gap: 8px; align-items: center; } .col { display: flex; flex-direction: column; gap: 6px; }
   .tag { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 12px; font-weight: bold; color: #fff; }
   .muted { color: #a9c3e0; } .small { font-size: 12px; } .tiny { font-size: 12px; color: #a9c3e0; }
-  .card { pointer-events: auto; cursor: pointer; border: 2px solid #34557d; border-radius: 10px; padding: 5px 7px; background: rgba(30,52,84,.9); font-size: 12px; line-height: 1.3; }
-  .card.on { border-color: #ffd65c; background: rgba(70,72,40,.95); }
+  .card { pointer-events: auto; cursor: pointer; border: 2px solid #5a5488; border-radius: 8px; padding: 5px 7px; background: rgba(30,34,74,.92); font-size: 12px; line-height: 1.3; }
+  .card.on { border-color: #e8c46a; background: rgba(86,70,36,.95); }
   .card b { font-size: 13px; color: #fff; }
   .unitrow { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 8px; border: 2px solid transparent; border-radius: 10px; padding: 2px 6px; }
   .unitrow:hover { background: rgba(80,120,170,.25); } .unitrow.on { border-color: #ffd65c; background: rgba(90,90,40,.45); }
+  .unitrow.on { border-color: #e8c46a; background: rgba(110,86,40,.5); }
   .unitrow.dim { opacity: .45; }
-  .pt { width: 46px; height: 46px; flex: none; border-radius: 10px; background: radial-gradient(circle at 50% 35%, #e9f5ff, #8fb8dc 70%, #5a84ad); }
+  .pt { width: 46px; height: 46px; flex: none; border-radius: 8px; border: 2px solid #6b4f2a; background: radial-gradient(circle at 50% 35%, #fdf6e2, #e4d2a6 70%, #c4ab78); }
   .pt.big { width: 300px; height: 260px; border-radius: 16px; }
   .pt.mid { width: 72px; height: 72px; }
   input[type=text] { pointer-events: auto; font: bold 16px 'Trebuchet MS', sans-serif; padding: 6px 10px; border-radius: 10px; border: 2px solid #6d9bd0; background: #0f1d33; color: #fff; }
@@ -53,6 +56,7 @@
 <body>
 <div id="stage">
   <canvas id="gl"></canvas>
+  <div id="paper"></div>
   <div id="ui"></div>
   <canvas id="game"></canvas>
 </div>
@@ -91,6 +95,16 @@ const ctx = canvas.getContext('2d');
 const glCanvas = document.getElementById('gl');
 const UI = document.getElementById('ui');
 const GL_OK = R3.init(glCanvas, CHEAP);
+/** Paper grain over the scene: speckles and fibres, drawn once (cosmetic, fixed pattern). */
+(function paper() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let h = 1234567; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { const v = 222 + r() * 33 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
+  g.strokeStyle = 'rgba(150,120,80,.18)'; g.lineWidth = 1;
+  for (let i = 0; i < 70; i++) { const x = r() * 256, y = r() * 256, a = r() * 6.28, l = 6 + r() * 18; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + r() * 4, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  document.getElementById('paper').style.backgroundImage = `url(${c.toDataURL()}), radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0) 55%, rgba(120,90,50,.35) 100%)`;
+})();
 let K = 1;
 function fit() {
   K = Math.min(innerWidth / W, innerHeight / H);
@@ -291,7 +305,7 @@ function drawPortraits(t) {
     const [seat, i] = el.dataset.pt.split(':').map(Number);
     const entry = el.dataset.ed ? JSON.parse(el.dataset.ed) : match.rosters[seat][i];
     const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
-    R3.camera(rect, [0, big ? 0.62 : 0.72, 0], spin, big ? 0.18 : 0.12, big ? 0.95 : 0.72, H);
+    R3.camera(rect, [0, big ? 0.74 : 0.95, 0], spin, big ? 0.18 : 0.12, big ? 0.98 : 0.62, H);
     if (big) drawParts([P('cyl', C(T(0, -0.06, 0), S(0.62, 0.1, 0.62)), '#e9f3fa', { gloss: 0.6 })], M4.id());
     drawParts(partsFor(entry, seat), M4.id());
     // the panels sit above the 3D layer: copy the portrait up onto the top canvas
@@ -326,7 +340,7 @@ function drawBoard(marks, units, t) {
   if (!GL_OK) return;
   const w = boardTiles[0].length, h = boardTiles.length;
   let d = camYawTarget - camYaw; camYaw += d * 0.15;
-  const half = (Math.max(w, h) * 0.62 + 0.6) / camZoom / (tune.cam_zoom || 1);
+  const half = (Math.max(w, h) * 0.56 + 0.6) / camZoom / (tune.cam_zoom || 1);
   R3.camera({ x: 0, y: 0, w: W, h: H }, [(w - 1) / 2, 0.3, (h - 1) / 2 + 0.2], camYaw, tune.cam_pitch, half, H);
   boardCam = { vp: R3.vp.slice(), rect: R3.rect };
   R3.draw(board, M4.id(), [1, 1, 1], { gloss: 0.5 });
@@ -345,7 +359,7 @@ function pickTile(px, py, units) {
   let best = null, bz = 9;
   for (const u of units || []) {
     if (u.alpha < 0.5) continue;
-    const c = R3.project([u.wx, u.wy + 0.55, u.wz]), top = R3.project([u.wx, u.wy + 1.25, u.wz]);
+    const c = R3.project([u.wx, u.wy + 0.6, u.wz]), top = R3.project([u.wx, u.wy + 1.45, u.wz]);
     const rad = Math.abs(c.y - top.y) * 0.75;
     if (Math.abs(px - c.x) < rad * 0.8 && py > top.y - 4 && py < c.y + rad * 0.9 && c.z < bz) { bz = c.z; best = { x: u.tx, y: u.ty }; }
   }
@@ -386,16 +400,17 @@ scenes.title = {
     const ts = tune.team_size, tsf = tune.team_size_ffa;
     UI.innerHTML = `
       <div class="abs" style="left:0;right:0;top:44px;text-align:center"><h1>TACTICS CLASH</h1>
-        <div style="font-size:18px;color:#16304f;font-weight:bold;margin-top:6px">Build your squad · read theirs · out-think them</div></div>
+        <div style="font:italic bold 19px Georgia,serif;color:#3a2a14;margin-top:8px">Build your squad · read theirs · out-think them</div></div>
       <div class="abs panel p" style="left:60px;top:200px;width:360px;padding:16px">
         <h2>Same screen</h2><div class="muted small" style="margin-bottom:10px">Pass the device between players. Picks and deploys stay hidden behind a cover.</div>
         <div class="col">
           <button class="btn gold" data-a="hot" data-v="duel">Hotseat 1v1</button>
           <button class="btn" data-a="hot" data-v="ffa">Hotseat 1v1v1 (three players)</button>
+          <button class="btn" data-a="hot" data-v="war">Hotseat Warfront 6v6 (13x13 map)</button>
         </div>
         <div class="row" style="margin-top:12px"><span class="small">Units per player</span>
           ${[1, 2, 3, 4, 5].map(n => `<button class="btn sm ${n === ts ? 'on' : ''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>
-        <div class="tiny" style="margin-top:4px">1v1 uses this; 1v1v1 uses ${tsf} unless set here.</div>
+        <div class="tiny" style="margin-top:4px">For 1v1 and 1v1v1 (1v1v1 uses ${tsf} unless set here). Warfront is always ${tune.team_size_war} each.</div>
       </div>
       <div class="abs panel p" style="left:860px;top:200px;width:360px;padding:16px">
         <h2>Online</h2><div class="muted small" style="margin-bottom:10px">One player hosts and shares a room code. Only moves travel between you; every screen works out the same result.</div>
@@ -418,18 +433,18 @@ scenes.title = {
   draw(t) {
     clear(); if (!GL_OK) return;
     R3.clear();
-    R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, 0.6, 0], 0.25 * Math.sin(t * 0.4), 0.22, 1.7, H);
+    R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, 0.72, 0], 0.25 * Math.sin(t * 0.4), 0.22, 1.6, H);
     drawParts([P('cyl', C(T(0, -0.12, 0), S(2.6, 0.24, 1.3)), '#eef6fc', { gloss: 0.6 }), P('cyl', C(T(0, -0.3, 0), S(2.7, 0.2, 1.4)), '#7c8a9c')], M4.id());
     const cast = [['chicken', 'knight', 0, -1.5], ['bunny', 'blackmage', 1, -0.5], ['armadillo', 'paladin', 2, 0.5], ['bunny', 'dancer', 0, 1.5]];
     cast.forEach(([r, j, team, x], i) => {
-      const bob = Math.abs(Math.sin(t * 2.4 + i)) * 0.06;
+      const bob = Math.abs(Math.sin(t * 2.4 + i)) * 0.025;
       drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[team]), M4.chain(T(x, bob, 0.1 * (i % 2)), RY(0.25 - x * 0.12)));
     });
   },
 };
 const title = {};
 actions.size = v => { const n = Number(v); CONFIG.team_size.value = n; CONFIG.team_size_ffa.value = n; go('title'); };
-actions.hot = mode => { NET.kind = 'hot'; hostStart(mode, mode === 'ffa' ? tune.team_size_ffa : tune.team_size); };
+actions.hot = mode => { NET.kind = 'hot'; hostStart(mode, modeSize(mode)); };
 actions.transport = v => { NET.transport = v; go('title'); };
 actions.figures = () => go('figures');
 
@@ -457,7 +472,8 @@ scenes.lobby = {
       <div class="row" style="justify-content:center;margin:8px 0">Mode:
         <button class="btn sm ${lobbyMode === 'duel' ? 'on' : ''}" data-a="lmode" data-v="duel">1v1</button>
         <button class="btn sm ${lobbyMode === 'ffa' ? 'on' : ''}" data-a="lmode" data-v="ffa">1v1v1</button>
-        &nbsp; Units each: ${[1, 2, 3, 4, 5].map(n => `<button class="btn sm ${n === lobbySize() ? 'on' : ''}" data-a="lsize" data-v="${n}">${n}</button>`).join('')}</div>
+        <button class="btn sm ${lobbyMode === 'war' ? 'on' : ''}" data-a="lmode" data-v="war">6v6</button>
+        &nbsp; Units each: ${lobbyMode === 'war' ? tune.team_size_war : ''}${(lobbyMode === 'war' ? [] : [1, 2, 3, 4, 5]).map(n => `<button class="btn sm ${n === lobbySize() ? 'on' : ''}" data-a="lsize" data-v="${n}">${n}</button>`).join('')}</div>
       <div style="margin:10px 0">${[...Array(need).keys()].map(s => `${teamTag(s)} ${s === 0 ? 'You (host)' : NET.joined[s] ? 'Joined' : '<span class="muted">waiting…</span>'}`).join(' &nbsp; ')}</div>
       <div class="row" style="justify-content:center"><button class="btn gold" data-a="lstart" ${have >= need ? '' : 'disabled'}>Start match</button>
         <button class="btn" data-a="leave">Back</button></div></div>`;
@@ -465,7 +481,8 @@ scenes.lobby = {
   update() {}, draw() { clear(); if (GL_OK) R3.clear(); },
 };
 let lobbyMode = null;
-const lobbySize = () => lobbyMode === 'ffa' ? tune.team_size_ffa : tune.team_size;
+const lobbySize = () => lobbyMode === 'ffa' ? tune.team_size_ffa : lobbyMode === 'war' ? tune.team_size_war : tune.team_size;
+const modeSize = mode => mode === 'ffa' ? tune.team_size_ffa : mode === 'war' ? tune.team_size_war : tune.team_size;
 actions.hostlobby = () => go('lobby');
 actions.lmode = v => { lobbyMode = v; scenes.lobby.render(); };
 actions.lsize = v => { if (lobbyMode === 'ffa') CONFIG.team_size_ffa.value = Number(v); else CONFIG.team_size.value = Number(v); scenes.lobby.render(); };
@@ -750,7 +767,7 @@ function syncVis() {
     v.tx = u.x; v.ty = u.y; v.wx = u.x; v.wz = u.y; v.wy = tileH(u.x, u.y); v.yaw = facingYaw(u.facing); v.alpha = 1; v.tip = 0; v.sc = 1;
   }
 }
-function pop(id, s, c) { const v = vis[id]; pops.push({ x: v.wx, y: v.wy + 1.35, z: v.wz, s, c, t: 0 }); }
+function pop(id, s, c) { const v = vis[id]; pops.push({ x: v.wx, y: v.wy + 1.6, z: v.wz, s, c, t: 0 }); }
 const busy = () => fxCur || fxq.length || awaiting;
 let awaiting = false; // an intent was sent and the host has not echoed it yet
 /** Start the next queued event's animation; returns its duration in seconds. */
@@ -846,11 +863,11 @@ scenes.play = {
   },
   draw(t) {
     clear(); if (!GL_OK) return; R3.clear();
-    drawBoard(battleMarks(), visUnits().map(v => ({ ...v, wy: v.wy + (v.alpha > 0.9 && !fxCur ? Math.abs(Math.sin(t * 2.2 + v.id)) * 0.035 : 0) })), t);
+    drawBoard(battleMarks(), visUnits().map(v => ({ ...v, wy: v.wy + (v.alpha > 0.9 && !fxCur ? Math.abs(Math.sin(t * 2.2 + v.id)) * 0.015 : 0) })), t);
     // active marker
     if (!battle.over && battle.active >= 0) {
       const v = vis[battle.active];
-      drawParts([P('cone', C(T(0, 0, 0), RX(Math.PI), S(0.12, 0.22, 0.12)), '#ffd65c', { gloss: 1, emit: 0.4 })], M4.chain(T(v.wx, v.wy + 1.55 + Math.sin(t * 4) * 0.05, v.wz), RY(t * 2)));
+      drawParts([P('cone', C(T(0, 0, 0), RX(Math.PI), S(0.12, 0.22, 0.12)), '#ffd65c', { gloss: 1, emit: 0.4 })], M4.chain(T(v.wx, v.wy + 1.95 + Math.sin(t * 4) * 0.05, v.wz), RY(t * 2)));
     }
     drawHud(t);
   },
@@ -919,9 +936,9 @@ function drawHud(t) {
   if (!boardCam) return;
   // HP bars over every unit
   for (const v of visUnits()) {
-    const u = battle.units[v.id], p = projectBoard([v.wx, v.wy + 1.38, v.wz]);
+    const u = battle.units[v.id], p = projectBoard([v.wx, v.wy + 1.72, v.wz]);
     const w = 44, f = u.hp / u.maxhp;
-    ctx.fillStyle = 'rgba(10,18,32,.8)'; ctx.fillRect(p.x - w / 2 - 2, p.y - 4, w + 4, 9);
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(p.x - w / 2 - 3, p.y - 5, w + 6, 11);
     ctx.fillStyle = TEAM_COLORS[u.team]; ctx.fillRect(p.x - w / 2 - 2, p.y - 4, 3, 9);
     ctx.fillStyle = f > 0.5 ? '#6fe08a' : f > 0.25 ? '#ffd65c' : '#ff5a5a'; ctx.fillRect(p.x - w / 2 + 2, p.y - 2, (w - 2) * f, 5);
     const st = (u.haste ? 'H' : '') + (u.slow ? 'S' : '') + (u.guarded ? 'G' : '');
@@ -930,7 +947,7 @@ function drawHud(t) {
   for (const p of pops) { const s = projectBoard([p.x, p.y + p.t * 0.5, p.z]); ctx.globalAlpha = Math.min(1, 2.2 - p.t * 2); text(p.s, s.x, s.y, 24, p.c, 'center', '#0b1424'); ctx.globalAlpha = 1; }
   // damage preview tooltip beside the target
   if (ui.mode === 'confirm' && myTurn() && !busy()) {
-    const p = projectBoard([ui.x, tileH(ui.x, ui.y) + 1.6, ui.y]);
+    const p = projectBoard([ui.x, tileH(ui.x, ui.y) + 1.9, ui.y]);
     const lines = ui.pv.effects.map(e => { const tu = battle.units[e.id];
       if (e.dmg != null) return [`${tu.name}: ${e.dmg} dmg  (${tu.hp} > ${Math.max(0, tu.hp - e.dmg)})${e.ko ? '  KO' : ''}`, `${e.side === 'magic' ? 'magic' : e.side + (e.side === 'back' ? ' x' + battle.cfg.back_mult : e.side === 'side' ? ' x' + battle.cfg.side_mult : '')}${e.hm !== 1 ? ', height ' + (e.hm > 1 ? '+' : '') + Math.round((e.hm - 1) * 100) + '%' : ''}${e.status ? ', ' + e.status : ''}${e.push ? ', push' : ''}`];
       if (e.heal != null) return [`${tu.name}: +${e.heal} HP${e.status ? ', ' + e.status : ''}`, ''];
@@ -955,8 +972,8 @@ function renderBattleUI() {
   const modeHelp = { move: 'Choose a blue tile to move (Esc: skip to act)', attack: 'Choose a red target', ability: `Aim ${ab ? ab.name : ''}`,
     confirm: 'Click the target again to confirm, or pick another', facing: 'Choose a facing: click a gold tile or use arrows, then Space', menu: 'Choose an action', after: '', watch: '' }[ui.mode] || '';
   UI.innerHTML = `
-    <div class="abs panel" style="left:330px;top:8px;width:620px;padding:6px 12px;text-align:center">
-      <b>${MODES[match.mode].name}</b> · Last team standing · Turn ${battle.turnNo}
+    <div class="abs panel" style="left:316px;top:8px;width:748px;padding:6px 12px;text-align:center">
+      <b>${MODES[match.mode].name}</b> · ${MAPS[match.mapId].name} · Last team standing · Turn ${battle.turnNo}
       &nbsp; ${teams.map(s => `${teamTag(s)} ${battle.units.filter(x => x.team === s && x.alive).length}`).join(' ')}
       <div style="font-size:18px;font-weight:bold;color:${u ? TEAM_COLORS[u.team] : '#fff'};text-shadow:0 1px 0 #000">${esc(who)}</div></div>
     <div class="abs panel" style="right:8px;top:8px;width:200px;padding:6px 8px">
@@ -1039,7 +1056,7 @@ scenes.figures = {
     const cols = 6, cw = W / cols, ch = (H - 40) / 3;
     this.cast.forEach(([r, j], i) => {
       const cx = (i % cols) * cw, cy = 40 + Math.floor(i / cols) * ch;
-      R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, 0.7, 0], 0.35, 0.15, 0.82, H);
+      R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, 0.8, 0], 0.35, 0.15, 0.88, H);
       drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[i % 3]), M4.id());
       text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
     });
@@ -1080,7 +1097,7 @@ window.game = {
 
 /** ?scene=play: a ready-made hotseat 1v1 straight into battle (starter rosters, first picks). */
 function quickBattle(mode) {
-  NET.kind = 'hot'; hostStart(mode, mode === 'ffa' ? tune.team_size_ffa : tune.team_size);
+  NET.kind = 'hot'; hostStart(mode, modeSize(mode));
   for (let s = 0; s < match.seats; s++) hostHandle(s, { t: 'roster', seat: s, roster: defaultRoster(s) });
   for (let s = 0; s < match.seats; s++) hostHandle(s, { t: 'pick', seat: s, ids: [...Array(match.teamSize).keys()] });
   for (let s = 0; s < match.seats; s++) { const sp = MAPS[match.mapId].spawns[s]; hostHandle(s, { t: 'deploy', seat: s, placements: match.picks[s].map((idx, k) => ({ idx, x: sp.tiles[k][0], y: sp.tiles[k][1], facing: sp.facing })) }); }
@@ -1088,7 +1105,7 @@ function quickBattle(mode) {
 
 reset();
 const startScene = params.get('scene') || 'title';
-if (startScene === 'play') quickBattle(params.get('mode') === 'ffa' ? 'ffa' : 'duel');
+if (startScene === 'play') quickBattle(MODES[params.get('mode')] ? params.get('mode') : 'duel');
 else go(startScene);
 if (!GL_OK) UI.insertAdjacentHTML('beforeend', '<div class="abs panel" style="left:400px;top:20px;padding:10px">WebGL is off in this browser, so the 3D board cannot draw.</div>');
 last = clock.now();

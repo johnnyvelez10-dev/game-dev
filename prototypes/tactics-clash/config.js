@@ -62,6 +62,7 @@ window.CONFIG = {
   // --- Match ---
   team_size: { value: 4, min: 1, max: 5, step: 1 },        // units each player brings (1v1 default)
   team_size_ffa: { value: 3, min: 1, max: 5, step: 1 },    // units each player brings in 1v1v1
+  team_size_war: { value: 6, min: 4, max: 8, step: 1 },    // units each player brings in Warfront
 
   // --- Presentation ---
   move_anim: { value: 0.16, min: 0.05, max: 0.5, step: 0.01 },  // seconds per tile

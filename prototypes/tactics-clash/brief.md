@@ -15,6 +15,10 @@ no round limit
 
 Team size: player a vs player b and a gmae  mdoe of player 1 vs player b vs player c
 
+After play: i wnat each map to be 30% larger, i want a new art style closer to hand drawn charactors like ff tactics or even some steam games with outslines.
+After play: feel free to make it looks less round and shiny like chibi and more realistic
+After play: make a second gmae mdoe for 6v6 and slightly larger maps
+
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
 **Genre:** tactical RPG + competitive multiplayer
@@ -28,7 +32,7 @@ Team size: player a vs player b and a gmae  mdoe of player 1 vs player b vs play
 **Intent:** needs 2 players (you said) · needs 3 players for free-for-all (you said)
 
 ## Look and references
-- Look: glossy stylized 3D — rounded, shiny, big-headed low-poly chibi animal-folk built from primitives with a reflective environment map. Bunny (long ears, slim), Armadillo (banded shell dome), Chicken (comb, beak, round body). Jobs layer gear: helmets, wizard hats, hoods, headbands, crowns, plus a class weapon. Team rings blue / red / gold. Frostpeak palette: ice blue, snow white, slate stone, warm team accents. Every figure drawn, no emoji, no plain circles.
+- Look: hand-drawn feel with ink outlines — cel-shaded 3D (flat painted light / mid / cool-shadow bands, matte, no shine) with thick dark outlines on every figure and inked tile edges and rock hatching, over a paper-grain parchment backdrop; FFT-style parchment buttons and navy panels with gold borders, serif headings. Figures have realistic proportions (head about 1/6 of height, torso, arms, legs) with animal-folk heads: Bunny (long ears), Armadillo (snout, banded back shell), Chicken (beak, comb, tail feathers). Clothes by armour class (plate with tabard, leather with sash, tunic, long robe), job headgear and a class weapon. Team rings blue / red / gold. Frostpeak palette: snow, ice blue, warm stone. Every figure drawn, no emoji, no plain circles.
 - References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick).
 - View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*
 
@@ -54,9 +58,9 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - [x] Hidden deploy with facing
 - [x] CT initiative with turn-order forecast, Haste / Slow / Hamstring
 - [x] Deterministic damage with preview (facing + elevation), one signature ability per job
-- [x] Frostpeak Fortress: towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
+- [x] Frostpeak Fortress 10x10 (1v1), Frostpeak Crossing 13x13 (1v1v1): towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
 - [x] Reach shown, damage preview, undo move before acting, goal always on screen
-- [x] Modes: 1v1 and 1v1v1 free-for-all
+- [x] Modes: 1v1, 1v1v1 free-for-all, and Warfront 6v6 on the 13x13 Frostpeak Warfront
 - [ ] Online by room code (peer-to-peer, intents only) and same-screen hotseat
 
 ## Your systems
@@ -67,12 +71,14 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - CT battle with deterministic damage · in the slice
 - online play · in the slice
 - 1v1v1 mode · in the slice
+- 6v6 Warfront mode · in the slice
 - matchmaking / ranked ladder · later
 
 ## Keep
 -
 
 ## Avoid
+- round, shiny chibi look
 - snake draft
 - round limit
 - preset roster pool (each player makes their own)
@@ -83,6 +89,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 ## Out of scope
 - Matchmaking, Elo / ranked ladder, seasons: needs a server
 - Ashveil Caldera and Mosswall Ruins maps, Siege mode: add it as a feature
+- hand-drawn 2D sprites (FFT-style, drawn per facing): change it after play
 - Bans phase: add it as a feature
 - Godot port: /setup-engine after you've played it
 
