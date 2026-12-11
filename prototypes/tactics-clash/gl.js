@@ -71,7 +71,7 @@ void main(){
   vec3 L = normalize(V*0.45 + vec3(0.35, 0.85, -0.1));
   vec3 base = uColor*vC;
   float d = dot(n, L);
-  float band = d > 0.45 ? 1.0 : (d > 0.0 ? 0.8 : 0.62);
+  float band = d > 0.6 ? 1.0 : (d > 0.3 ? 0.9 : (d > 0.0 ? 0.78 : 0.64));
   vec3 tint = d > 0.45 ? vec3(1.0, 0.98, 0.94) : (d > 0.0 ? vec3(0.93, 0.92, 1.0) : vec3(0.8, 0.8, 1.0));
   vec3 col = base*band*tint;
   vec3 H = normalize(L+V);
@@ -100,6 +100,7 @@ const R3 = {
       cone: this.mesh(genCone(cheap ? 10 : 18)), torus: this.mesh(genTorus(0.22, cheap ? 18 : 28, 8, Math.PI * 2)),
       arc: this.mesh(genTorus(0.06, 16, 6, Math.PI)), ring: this.mesh(genTorus(0.09, cheap ? 18 : 32, 6, Math.PI * 2)), box: this.mesh(genBox()), fan: this.mesh(genFan(12)),
       hemi: this.mesh(genSphere(cheap ? 12 : 20, cheap ? 9 : 14, true)),
+      taper: this.mesh(genTaper(cheap ? 10 : 16, 0.72)),
     };
     return true;
   },
@@ -178,6 +179,19 @@ function genCyl(seg) {
     pushTri(o, [c0, -0.5, s0], [c1, 0.5, s1], [c1, -0.5, s1], [c0, 0, s0], [c1, 0, s1], [c1, 0, s1]);
     pushTri(o, [0, 0.5, 0], [c1, 0.5, s1], [c0, 0.5, s0], [0, 1, 0], [0, 1, 0], [0, 1, 0]);
     pushTri(o, [0, -0.5, 0], [c0, -0.5, s0], [c1, -0.5, s1], [0, -1, 0], [0, -1, 0], [0, -1, 0]);
+  }
+  return o;
+}
+function genTaper(seg, rb) { // y -0.5..0.5, bottom radius rb, top radius 1, capped
+  const o = { pos: [], nor: [] }, dy = 1 - rb, k = 1 / Math.hypot(1, dy);
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+    const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const n0 = [c0 * k, -dy * k, s0 * k], n1 = [c1 * k, -dy * k, s1 * k];
+    pushTri(o, [c0 * rb, -0.5, s0 * rb], [c0, 0.5, s0], [c1, 0.5, s1], n0, n0, n1);
+    pushTri(o, [c0 * rb, -0.5, s0 * rb], [c1, 0.5, s1], [c1 * rb, -0.5, s1 * rb], n0, n1, n1);
+    pushTri(o, [0, 0.5, 0], [c1, 0.5, s1], [c0, 0.5, s0], [0, 1, 0], [0, 1, 0], [0, 1, 0]);
+    pushTri(o, [0, -0.5, 0], [c0 * rb, -0.5, s0 * rb], [c1 * rb, -0.5, s1 * rb], [0, -1, 0], [0, -1, 0], [0, -1, 0]);
   }
   return o;
 }
@@ -311,95 +325,6 @@ const RACE_LOOK = {
 const ARMOR_LOOK = { heavy: '#cfd8e3', medium: '#9a6a43', light: null, robe: null };
 const P = (mesh, m, color, opt) => ({ mesh, m, color: typeof color === 'string' ? hexRGB(color) : color, opt: opt || {} });
 const T = M4.T, S = M4.S, RX = M4.RX, RY = M4.RY, RZ = M4.RZ, C = M4.chain;
-
-/**
- * Build the parts of a figure: realistic proportions (head about 1/6 of the height), animal-folk
- * heads, clothes by armour class, job headgear and weapon. Front faces +Z, feet at y=0, about
- * 1.45 tall to the top of the head. team: hex colour. Returns [{mesh, m, color, opt}].
- */
-function figureParts(race, job, weaponType, team) {
-  const L = RACE_LOOK[race], J = JOBS[job], out = [], fur = L.fur;
-  const matte = { gloss: 0.15 }, cloth = { gloss: 0.1 }, metal = { gloss: 0.7 };
-  const bulk = race === 'armadillo' ? 1.12 : race === 'chicken' ? 1.04 : 0.94; // build width by race
-  const armor = J.armor, legC = armor === 'heavy' ? '#9aa3ad' : armor === 'medium' ? '#5a4632' : '#3b3242';
-  const bootC = race === 'chicken' ? L.feet : armor === 'heavy' ? '#6f7680' : '#4a3424';
-  // legs and boots
-  for (const sx of [-1, 1]) {
-    out.push(P('cyl', C(T(sx * 0.085 * bulk, 0.27, 0), S(0.052 * bulk, 0.42, 0.055)), legC, armor === 'heavy' ? metal : cloth));
-    out.push(P('sphere', C(T(sx * 0.085 * bulk, 0.045, 0.035), S(0.06, 0.045, 0.1)), bootC, matte));
-  }
-  // hips and torso
-  out.push(P('sphere', C(T(0, 0.52, 0), S(0.15 * bulk, 0.1, 0.11)), legC, cloth));
-  out.push(P('sphere', C(T(0, 0.75, 0), S(0.165 * bulk, 0.25, 0.115)), fur, matte));
-  // clothes by armour class
-  if (armor === 'heavy') {
-    out.push(P('sphere', C(T(0, 0.78, 0.008), S(0.18 * bulk, 0.24, 0.13)), '#b9c1ca', metal));
-    out.push(P('box', C(T(0, 0.6, 0.115), S(0.16 * bulk, 0.34, 0.02)), team, cloth));
-    out.push(P('ring', C(T(0, 0.55, 0), S(0.15 * bulk, 0.3, 0.115)), '#5b4630', matte));
-    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.19 * bulk, 0.93, 0), S(0.085, 0.06, 0.085)), '#b9c1ca', metal));
-  } else if (armor === 'medium') {
-    out.push(P('sphere', C(T(0, 0.74, 0.006), S(0.175 * bulk, 0.24, 0.125)), '#7a5a3a', matte));
-    out.push(P('box', C(T(0, 0.75, 0.1), RZ(0.6), S(0.05, 0.42, 0.03)), team, cloth));
-    out.push(P('ring', C(T(0, 0.55, 0), S(0.15 * bulk, 0.3, 0.115)), '#3a2a1a', matte));
-  } else if (armor === 'light') {
-    out.push(P('sphere', C(T(0, 0.75, 0.006), S(0.172 * bulk, 0.245, 0.122)), team, cloth));
-    out.push(P('ring', C(T(0, 0.56, 0), S(0.15 * bulk, 0.3, 0.115)), '#2a2230', matte));
-    out.push(P('cone', C(T(0, 0.46, 0), S(0.17 * bulk, 0.2, 0.13)), team, cloth));
-  } else { // robe to the ground
-    out.push(P('cone', C(T(0, 0.48, 0), S(0.24 * bulk, 0.98, 0.17)), team, cloth));
-    out.push(P('sphere', C(T(0, 0.78, 0.004), S(0.17 * bulk, 0.24, 0.12)), team, cloth));
-    out.push(P('ring', C(T(0, 0.95, 0), S(0.1, 0.4, 0.09)), '#e6d39a', matte));
-    out.push(P('ring', C(T(0, 0.04, 0), S(0.235 * bulk, 0.3, 0.165)), '#e6d39a', matte));
-  }
-  // arms: sleeve, forearm, hand
-  const sleeve = armor === 'heavy' ? '#b9c1ca' : armor === 'medium' ? '#7a5a3a' : team;
-  for (const sx of [-1, 1]) {
-    out.push(P('cyl', C(T(sx * 0.215 * bulk, 0.8, 0), RZ(sx * 0.12), S(0.045, 0.22, 0.045)), sleeve, armor === 'heavy' ? metal : cloth));
-    out.push(P('cyl', C(T(sx * 0.235 * bulk, 0.6, 0.03), RX(-0.25), S(0.038, 0.2, 0.038)), armor === 'robe' ? team : fur, cloth));
-    out.push(P('sphere', C(T(sx * 0.24 * bulk, 0.49, 0.06), S(0.042, 0.048, 0.042)), fur, matte));
-  }
-  // neck and head
-  out.push(P('cyl', C(T(0, 0.98, 0), S(0.055, 0.08, 0.055)), fur, matte));
-  const hy = 1.1, hr = 0.125;
-  if (race === 'bunny') {
-    out.push(P('sphere', C(T(0, hy, 0), S(0.11, 0.125, 0.12)), fur, matte));
-    out.push(P('sphere', C(T(0, hy - 0.04, 0.085), S(0.06, 0.05, 0.06)), '#fbf6ec', matte));
-    out.push(P('sphere', C(T(0, hy - 0.02, 0.14), S(0.018, 0.014, 0.012)), L.nose, matte));
-    for (const sx of [-1, 1]) {
-      out.push(P('sphere', C(T(sx * 0.05, hy + 0.21, -0.02), RZ(-sx * 0.12), RX(-0.15), S(0.035, 0.16, 0.022)), fur, matte));
-      out.push(P('sphere', C(T(sx * 0.05, hy + 0.21, 0.0), RZ(-sx * 0.12), RX(-0.15), S(0.018, 0.12, 0.01)), L.inner, { noInk: true, gloss: 0 }));
-    }
-    out.push(P('sphere', C(T(0, 0.5, -0.12), S(0.05, 0.05, 0.05)), '#ffffff', matte));
-  } else if (race === 'armadillo') {
-    out.push(P('sphere', C(T(0, hy - 0.01, 0), S(0.105, 0.1, 0.12)), fur, matte));
-    out.push(P('cone', C(T(0, hy - 0.04, 0.15), RX(Math.PI / 2), S(0.055, 0.14, 0.045)), fur, matte));
-    out.push(P('sphere', C(T(0, hy - 0.04, 0.22), S(0.02, 0.018, 0.018)), L.nose, matte));
-    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.08, hy + 0.08, -0.03), S(0.03, 0.04, 0.015)), L.shell, matte));
-    out.push(P('hemi', C(T(0, hy + 0.035, -0.02), RX(-0.3), S(0.11, 0.07, 0.115)), L.shell, matte));
-    // banded shell over the back
-    for (let i = 0; i < 5; i++) out.push(P('hemi', C(T(0, 0.92 - i * 0.1, -0.08), RX(-Math.PI / 2), S(0.2 * bulk - i * 0.01, 0.13, 0.07)), i % 2 ? L.band : L.shell, matte));
-    out.push(P('cone', C(T(0, 0.38, -0.18), RX(-2.2), S(0.04, 0.22, 0.04)), L.shell, matte));
-  } else {
-    out.push(P('sphere', C(T(0, hy, 0.01), S(0.1, 0.12, 0.11)), fur, matte));
-    out.push(P('cone', C(T(0, hy - 0.01, 0.15), RX(Math.PI / 2), S(0.035, 0.1, 0.028)), L.beak, matte));
-    out.push(P('sphere', C(T(0, hy - 0.08, 0.1), S(0.022, 0.045, 0.018)), L.comb, matte));
-    for (let i = 0; i < 3; i++) out.push(P('sphere', C(T(0, hy + 0.12 + (i === 1 ? 0.02 : 0), -0.05 + i * 0.05), S(0.022, 0.045, 0.028)), L.comb, matte));
-    for (let i = -1; i <= 1; i++) out.push(P('cone', C(T(i * 0.05, 0.62, -0.16), RX(-0.9), RZ(i * 0.35), S(0.04, 0.24, 0.015)), fur, matte));
-  }
-  // eyes: small and dark, no glints
-  const ez = race === 'armadillo' ? 0.1 : race === 'chicken' ? 0.098 : 0.1;
-  for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.048, hy + 0.025, ez), S(0.016, 0.02, 0.012)), '#1d1a24', { gloss: 0, noInk: true }));
-  // headgear: authored around a head of radius 0.31 at the origin, scaled down onto this head
-  const hg = []; headgear(hg, job, 0, 0.31, team);
-  const k = 0.47; // hats a little larger than the head for readability
-  for (const p of hg) out.push({ ...p, m: M4.mul(C(T(0, hy, 0), S(k, k, k)), p.m) });
-  // weapon: authored for a hand at (0.3, 0.38, 0.1); moved to this hand
-  const wp = []; weapon(wp, weaponType);
-  if (weaponType === 'fist') {
-    for (const sx of [-1, 1]) out.push(P('sphere', C(T(sx * 0.24 * bulk, 0.49, 0.06), S(0.06, 0.062, 0.06)), '#a8452c', metal));
-  } else for (const p of wp) out.push({ ...p, m: M4.chain(T(0.24 * bulk, 0.51, 0.06), S(0.85, 0.85, 0.85), T(-0.3, -0.38, -0.1), p.m) });
-  return out;
-}
 
 function headgear(out, job, y, r, team) {
   const metal = { gloss: 1 };

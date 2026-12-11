@@ -18,6 +18,8 @@ Team size: player a vs player b and a gmae  mdoe of player 1 vs player b vs play
 After play: i wnat each map to be 30% larger, i want a new art style closer to hand drawn charactors like ff tactics or even some steam games with outslines.
 After play: feel free to make it looks less round and shiny like chibi and more realistic
 After play: make a second gmae mdoe for 6v6 and slightly larger maps
+After play: l` of a more huminoid style and mroe of a not round shiny toy but detailed life like `
+After play: give me 2 options relistic non huminoid animals with detail and one of humans and huminoid  races
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -32,7 +34,7 @@ After play: make a second gmae mdoe for 6v6 and slightly larger maps
 **Intent:** needs 2 players (you said) · needs 3 players for free-for-all (you said)
 
 ## Look and references
-- Look: hand-drawn feel with ink outlines — cel-shaded 3D (flat painted light / mid / cool-shadow bands, matte, no shine) with thick dark outlines on every figure and inked tile edges and rock hatching, over a paper-grain parchment backdrop; FFT-style parchment buttons and navy panels with gold borders, serif headings. Figures have realistic proportions (head about 1/6 of height, torso, arms, legs) with animal-folk heads: Bunny (long ears), Armadillo (snout, banded back shell), Chicken (beak, comb, tail feathers). Clothes by armour class (plate with tabard, leather with sash, tunic, long robe), job headgear and a class weapon. Team rings blue / red / gold. Frostpeak palette: snow, ice blue, warm stone. Every figure drawn, no emoji, no plain circles.
+- Look: hand-drawn feel with ink outlines — cel-shaded 3D (flat painted bands, matte, no shine), thick dark outlines on every figure, inked tile edges and rock hatching, paper-grain parchment backdrop; FFT-style parchment buttons and navy panels with gold borders, serif headings. Two unit looks, switched by each player (title screen and team builder): **Folk** — humans and humanoid races with human anatomy (face, hair, hands, tapered limbs, layered armour: plate with tabard and greaves, leather with sash and cloak, tunic and scarf, long robes); bunny-folk have long rabbit ears, armadillo-folk are stocky with shell plates on back and shoulders, chicken-folk have a feathered crest, feathered mantle and talon boots. **Beasts** — realistic non-humanoid animals: a wild rabbit, a banded armadillo and a rooster, with fur tones, shell ridges, layered feathers, toes and claws, wearing job headgear and barding, weapon strapped on. Every figure drawn, no emoji, no plain circles.
 - References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick).
 - View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*
 
@@ -60,6 +62,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - [x] Deterministic damage with preview (facing + elevation), one signature ability per job
 - [x] Frostpeak Fortress 10x10 (1v1), Frostpeak Crossing 13x13 (1v1v1): towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
 - [x] Reach shown, damage preview, undo move before acting, goal always on screen
+- [x] Two unit looks, Folk and Beasts, switchable by each player
 - [x] Modes: 1v1, 1v1v1 free-for-all, and Warfront 6v6 on the 13x13 Frostpeak Warfront
 - [ ] Online by room code (peer-to-peer, intents only) and same-screen hotseat
 
@@ -79,6 +82,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 
 ## Avoid
 - round, shiny chibi look
+- toy-like figures: keep them detailed and lifelike
 - snake draft
 - round limit
 - preset roster pool (each player makes their own)

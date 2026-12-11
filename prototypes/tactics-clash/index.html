@@ -64,6 +64,7 @@
 <script src="data.js"></script>
 <script src="rules.js"></script>
 <script src="gl.js"></script>
+<script src="figures.js"></script>
 <script src="net.js"></script>
 <script>
 'use strict';
@@ -291,7 +292,7 @@ function nextPrivate(stepScene) {
 // ---- Portraits: a 3D figure drawn into any element with data-pt ----------------------------
 const partCache = new Map();
 function partsFor(entry, team) {
-  const k = entry.race + entry.job + itemsFor(entry.job).weapon[entry.weapon].type + team;
+  const k = unitStyle() + entry.race + entry.job + itemsFor(entry.job).weapon[entry.weapon].type + team;
   if (!partCache.has(k)) partCache.set(k, figureParts(entry.race, entry.job, itemsFor(entry.job).weapon[entry.weapon].type, TEAM_COLORS[team]));
   return partCache.get(k);
 }
@@ -305,7 +306,8 @@ function drawPortraits(t) {
     const [seat, i] = el.dataset.pt.split(':').map(Number);
     const entry = el.dataset.ed ? JSON.parse(el.dataset.ed) : match.rosters[seat][i];
     const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
-    R3.camera(rect, [0, big ? 0.74 : 0.95, 0], spin, big ? 0.18 : 0.12, big ? 0.98 : 0.62, H);
+    const folk = unitStyle() === 1;
+    R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
     if (big) drawParts([P('cyl', C(T(0, -0.06, 0), S(0.62, 0.1, 0.62)), '#e9f3fa', { gloss: 0.6 })], M4.id());
     drawParts(partsFor(entry, seat), M4.id());
     // the panels sit above the 3D layer: copy the portrait up onto the top canvas
@@ -359,7 +361,7 @@ function pickTile(px, py, units) {
   let best = null, bz = 9;
   for (const u of units || []) {
     if (u.alpha < 0.5) continue;
-    const c = R3.project([u.wx, u.wy + 0.6, u.wz]), top = R3.project([u.wx, u.wy + 1.45, u.wz]);
+    const c = R3.project([u.wx, u.wy + 0.6, u.wz]), top = R3.project([u.wx, u.wy + figTop(), u.wz]);
     const rad = Math.abs(c.y - top.y) * 0.75;
     if (Math.abs(px - c.x) < rad * 0.8 && py > top.y - 4 && py < c.y + rad * 0.9 && c.z < bz) { bz = c.z; best = { x: u.tx, y: u.ty }; }
   }
@@ -410,6 +412,7 @@ scenes.title = {
         </div>
         <div class="row" style="margin-top:12px"><span class="small">Units per player</span>
           ${[1, 2, 3, 4, 5].map(n => `<button class="btn sm ${n === ts ? 'on' : ''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><span class="small">Unit look</span>${styleButtons()}</div>
         <div class="tiny" style="margin-top:4px">For 1v1 and 1v1v1 (1v1v1 uses ${tsf} unless set here). Warfront is always ${tune.team_size_war} each.</div>
       </div>
       <div class="abs panel p" style="left:860px;top:200px;width:360px;padding:16px">
@@ -433,7 +436,7 @@ scenes.title = {
   draw(t) {
     clear(); if (!GL_OK) return;
     R3.clear();
-    R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, 0.72, 0], 0.25 * Math.sin(t * 0.4), 0.22, 1.6, H);
+    R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, figMid(), 0], 0.25 * Math.sin(t * 0.4), 0.22, unitStyle() ? 1.6 : 1.25, H);
     drawParts([P('cyl', C(T(0, -0.12, 0), S(2.6, 0.24, 1.3)), '#eef6fc', { gloss: 0.6 }), P('cyl', C(T(0, -0.3, 0), S(2.7, 0.2, 1.4)), '#7c8a9c')], M4.id());
     const cast = [['chicken', 'knight', 0, -1.5], ['bunny', 'blackmage', 1, -0.5], ['armadillo', 'paladin', 2, 0.5], ['bunny', 'dancer', 0, 1.5]];
     cast.forEach(([r, j, team, x], i) => {
@@ -443,6 +446,14 @@ scenes.title = {
   },
 };
 const title = {};
+function styleButtons() { return STYLE_NAMES.map((n, i) => `<button class="btn sm ${unitStyle() === i ? 'on' : ''}" data-a="style" data-v="${i}">${n}</button>`).join(''); }
+actions.style = v => {
+  CONFIG.unit_style.value = Number(v); partCache.clear();
+  try { localStorage.setItem('tclash.style', v); } catch (e) { /* storage blocked */ }
+  const o = sceneObj(); if (o.render) o.render(); else go(scene);
+};
+try { const st = localStorage.getItem('tclash.style'); if (st === '0' || st === '1') CONFIG.unit_style.value = Number(st); } catch (e) { /* storage blocked */ }
+if (params.get('style') === '0' || params.get('style') === '1') CONFIG.unit_style.value = Number(params.get('style'));
 actions.size = v => { const n = Number(v); CONFIG.team_size.value = n; CONFIG.team_size_ffa.value = n; go('title'); };
 actions.hot = mode => { NET.kind = 'hot'; hostStart(mode, modeSize(mode)); };
 actions.transport = v => { NET.transport = v; go('title'); };
@@ -557,6 +568,7 @@ scenes.builder = {
     const maxs = { hp: 110, atk: 24, def: 24, matk: 24, mdef: 24, spd: 18 };
     UI.innerHTML = `
       <div class="abs" style="left:20px;top:12px;font-size:22px;font-weight:bold">${teamTag(s)} Team builder <span class="muted small">— ${MODES[match.mode].name}, you will bring ${match.teamSize} of these 10</span></div>
+      <div class="abs p row" style="right:16px;top:12px"><span class="small">Unit look</span>${styleButtons()}</div>
       <div class="abs panel p" style="left:16px;top:50px;width:300px;height:600px;padding:8px">
         ${r.map((u, i) => `<div class="unitrow ${i === this.sel ? 'on' : ''}" data-a="bsel" data-v="${i}">
           <div class="pt" data-pt="${s}:${i}" data-ed='${esc(JSON.stringify(u))}'></div>
@@ -767,7 +779,7 @@ function syncVis() {
     v.tx = u.x; v.ty = u.y; v.wx = u.x; v.wz = u.y; v.wy = tileH(u.x, u.y); v.yaw = facingYaw(u.facing); v.alpha = 1; v.tip = 0; v.sc = 1;
   }
 }
-function pop(id, s, c) { const v = vis[id]; pops.push({ x: v.wx, y: v.wy + 1.6, z: v.wz, s, c, t: 0 }); }
+function pop(id, s, c) { const v = vis[id]; pops.push({ x: v.wx, y: v.wy + figTop(), z: v.wz, s, c, t: 0 }); }
 const busy = () => fxCur || fxq.length || awaiting;
 let awaiting = false; // an intent was sent and the host has not echoed it yet
 /** Start the next queued event's animation; returns its duration in seconds. */
@@ -867,7 +879,7 @@ scenes.play = {
     // active marker
     if (!battle.over && battle.active >= 0) {
       const v = vis[battle.active];
-      drawParts([P('cone', C(T(0, 0, 0), RX(Math.PI), S(0.12, 0.22, 0.12)), '#ffd65c', { gloss: 1, emit: 0.4 })], M4.chain(T(v.wx, v.wy + 1.95 + Math.sin(t * 4) * 0.05, v.wz), RY(t * 2)));
+      drawParts([P('cone', C(T(0, 0, 0), RX(Math.PI), S(0.12, 0.22, 0.12)), '#ffd65c', { gloss: 1, emit: 0.4 })], M4.chain(T(v.wx, v.wy + figTop() + 0.35 + Math.sin(t * 4) * 0.05, v.wz), RY(t * 2)));
     }
     drawHud(t);
   },
@@ -936,7 +948,7 @@ function drawHud(t) {
   if (!boardCam) return;
   // HP bars over every unit
   for (const v of visUnits()) {
-    const u = battle.units[v.id], p = projectBoard([v.wx, v.wy + 1.72, v.wz]);
+    const u = battle.units[v.id], p = projectBoard([v.wx, v.wy + figTop() + 0.12, v.wz]);
     const w = 44, f = u.hp / u.maxhp;
     ctx.fillStyle = '#2a1c1e'; ctx.fillRect(p.x - w / 2 - 3, p.y - 5, w + 6, 11);
     ctx.fillStyle = TEAM_COLORS[u.team]; ctx.fillRect(p.x - w / 2 - 2, p.y - 4, 3, 9);
@@ -947,7 +959,7 @@ function drawHud(t) {
   for (const p of pops) { const s = projectBoard([p.x, p.y + p.t * 0.5, p.z]); ctx.globalAlpha = Math.min(1, 2.2 - p.t * 2); text(p.s, s.x, s.y, 24, p.c, 'center', '#0b1424'); ctx.globalAlpha = 1; }
   // damage preview tooltip beside the target
   if (ui.mode === 'confirm' && myTurn() && !busy()) {
-    const p = projectBoard([ui.x, tileH(ui.x, ui.y) + 1.9, ui.y]);
+    const p = projectBoard([ui.x, tileH(ui.x, ui.y) + figTop() + 0.3, ui.y]);
     const lines = ui.pv.effects.map(e => { const tu = battle.units[e.id];
       if (e.dmg != null) return [`${tu.name}: ${e.dmg} dmg  (${tu.hp} > ${Math.max(0, tu.hp - e.dmg)})${e.ko ? '  KO' : ''}`, `${e.side === 'magic' ? 'magic' : e.side + (e.side === 'back' ? ' x' + battle.cfg.back_mult : e.side === 'side' ? ' x' + battle.cfg.side_mult : '')}${e.hm !== 1 ? ', height ' + (e.hm > 1 ? '+' : '') + Math.round((e.hm - 1) * 100) + '%' : ''}${e.status ? ', ' + e.status : ''}${e.push ? ', push' : ''}`];
       if (e.heal != null) return [`${tu.name}: +${e.heal} HP${e.status ? ', ' + e.status : ''}`, ''];
@@ -1056,7 +1068,7 @@ scenes.figures = {
     const cols = 6, cw = W / cols, ch = (H - 40) / 3;
     this.cast.forEach(([r, j], i) => {
       const cx = (i % cols) * cw, cy = 40 + Math.floor(i / cols) * ch;
-      R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, 0.8, 0], 0.35, 0.15, 0.88, H);
+      R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, figMid(), 0], 0.35, 0.15, unitStyle() ? 0.88 : 0.6, H);
       drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[i % 3]), M4.id());
       text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
     });
