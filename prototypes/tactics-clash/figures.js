@@ -8,7 +8,7 @@
 'use strict';
 
 const STYLE_NAMES = ['Beasts', 'Folk'];
-const unitStyle = () => (window.CONFIG && CONFIG.unit_style ? CONFIG.unit_style.value : 1) | 0;
+const unitStyle = () => (window.CONFIG && CONFIG.unit_style ? CONFIG.unit_style.value : 0) | 0;
 /** Height of a figure's head top and the point a camera should centre on, per look. */
 function figTop() { return unitStyle() === 0 ? 1.22 : 1.62; }
 function figMid() { return unitStyle() === 0 ? 0.56 : 0.82; }

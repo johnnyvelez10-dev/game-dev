@@ -20,6 +20,7 @@ After play: feel free to make it looks less round and shiny like chibi and more 
 After play: make a second gmae mdoe for 6v6 and slightly larger maps
 After play: l` of a more huminoid style and mroe of a not round shiny toy but detailed life like `
 After play: give me 2 options relistic non huminoid animals with detail and one of humans and huminoid  races
+After play: the beast is my favorite art style
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -78,7 +79,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - matchmaking / ranked ladder · later
 
 ## Keep
--
+- the beast is my favorite art style *(you said)* · pins: unit_style 0
 
 ## Avoid
 - round, shiny chibi look
