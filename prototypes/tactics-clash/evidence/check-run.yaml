@@ -1,0 +1,163 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-10 18:36:02"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: glossy stylized 3D — rounded, shiny, big-headed low-poly chibi animal-folk built from primitives with a reflective environment map. Bunny (long ears, slim), Armadillo (banded shell dome), Chicken (comb, beak, round body). Jobs layer gear: helmets, wizard hats, hoods, headbands, crowns, plus a class weapon. Team rings blue / red / gold. Frostpeak palette: ice blue, snow white, slate stone, warm team accents. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/reveal.png"
+    item: "References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*"
+  - id: F1
+    result: pass
+    evidence: "evidence/builder.png"
+    item: "3 races × 15 jobs, stat grades and race mods from the design doc, race job-locks"
+  - id: F2
+    result: pass
+    evidence: "evidence/builder.png"
+    item: "Team builder: 10 units each; per job 3 weapons, 3 clothes, 3 accessories, each changing stats or giving a bonus; saved in the browser"
+  - id: F3
+    result: pass
+    evidence: "evidence/pick.png"
+    item: "Full team reveal, then simultaneous blind pick of N units"
+  - id: F4
+    result: pass
+    evidence: "evidence/deploy.png"
+    item: "Hidden deploy with facing"
+  - id: F5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "CT initiative with turn-order forecast, Haste / Slow / Hamstring"
+  - id: F6
+    result: pass
+    evidence: "evidence/preview.png"
+    item: "Deterministic damage with preview (facing + elevation), one signature ability per job"
+  - id: F7
+    result: pass
+    evidence: "data.js:156"
+    item: "Frostpeak Fortress: towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)"
+  - id: F8
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Reach shown, damage preview, undo move before acting, goal always on screen"
+  - id: F9
+    result: pass
+    evidence: "evidence/online-1v1v1.png"
+    item: "Modes: 1v1 and 1v1v1 free-for-all"
+  - id: F10
+    result: not_run
+    mark: not assessed
+    why: "hotseat played to the end; online play passed between three tabs over the same code, but the internet transport (PeerJS) could not run here: no internet in the sandbox"
+    evidence: "net.js:35"
+    item: "Online by room code (peer-to-peer, intents only) and same-screen hotseat"
+  - id: S1
+    result: pass
+    evidence: "evidence/builder.png"
+    item: "team builder (roster of 10, race, job, 3 item slots) · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/reveal.png"
+    item: "team reveal · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/pick.png"
+    item: "blind pick · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/deploy.png"
+    item: "deploy with facing · in the slice"
+  - id: S5
+    result: pass
+    evidence: "evidence/results.png"
+    item: "CT battle with deterministic damage · in the slice"
+  - id: S6
+    result: pass
+    evidence: "evidence/online-1v1v1.png"
+    item: "online play · in the slice"
+  - id: S7
+    result: pass
+    evidence: "evidence/online-1v1v1.png"
+    item: "1v1v1 mode · in the slice"
+  - id: M1
+    result: pass
+    evidence: "index.html:383"
+    item: "Title: Hotseat or Online (host / join with a room code), mode 1v1 or 1v1v1, team size."
+  - id: M2
+    result: pass
+    evidence: "evidence/builder.png"
+    item: "Each player opens the team builder with a starter roster of 10 they can change: race, job, weapon, clothes, accessory, stats updating live."
+  - id: M3
+    result: pass
+    evidence: "evidence/reveal.png"
+    item: "Both rosters are revealed."
+  - id: M4
+    result: pass
+    evidence: "evidence/flip.png"
+    item: "Each player secretly picks N units, then both picks flip at once."
+  - id: M5
+    result: pass
+    evidence: "evidence/deploy.png"
+    item: "Hidden deploy with facing on Frostpeak Fortress."
+  - id: M6
+    result: pass
+    evidence: "evidence/preview.png"
+    item: "Battle: the CT bar shows who acts next; the first unit lights its reach, and the damage preview shows a back hit from high ground doing far more — the first readable, decisive hit."
+  - id: C1
+    result: pass
+    evidence: "index.html:210"
+    item: "The opponent is a person."
+  - id: C2
+    result: not_run
+    mark: not assessed
+    why: "thin ice, lake pushes and tower height are built; when the lines first meet depends on how people play"
+    evidence: "rules.js:319"
+    item: "Trouble comes when the lines meet around the third turn: thin ice slows heavy units, the frozen lake doubles knockback, towers give height."
+  - id: C3
+    result: pass
+    evidence: "evidence/results.png"
+    item: "A loss ends the match; rematch is one click away."
+  - id: C4
+    result: pass
+    evidence: "rules.js:164"
+    item: "No round limit."
+measures:
+  - id: step-time
+    value: 4.600
+    unit: ms
+    by: browser
+    detail: "mean 0.037 ms, slowest 4.600 ms, 712 steps"

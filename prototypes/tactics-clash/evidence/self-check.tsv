@@ -1,0 +1,104 @@
+time	2026-12-10 18:36:02
+keep	lines	0	pinned	0
+briefword	isometric	shown	evidence/play.png
+checklist	L1	unlisted	-	Look: glossy stylized 3D — rounded, shiny, big-headed low-poly chibi animal-folk built from primitives with a reflective environment map. Bunny (long ears, slim), Armadillo (banded shell dome), Chicken (comb, beak, round body). Jobs layer gear: helmets, wizard hats, hoods, headbands, crowns, plus a class weapon. Team rings blue / red / gold. Frostpeak palette: ice blue, snow white, slate stone, warm team accents. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick).	
+checklist	L3	unlisted	-	View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*	
+checklist	F1	unlisted	-	3 races × 15 jobs, stat grades and race mods from the design doc, race job-locks	
+checklist	F2	unlisted	-	Team builder: 10 units each; per job 3 weapons, 3 clothes, 3 accessories, each changing stats or giving a bonus; saved in the browser	
+checklist	F3	unlisted	-	Full team reveal, then simultaneous blind pick of N units	
+checklist	F4	unlisted	-	Hidden deploy with facing	
+checklist	F5	unlisted	-	CT initiative with turn-order forecast, Haste / Slow / Hamstring	
+checklist	F6	unlisted	-	Deterministic damage with preview (facing + elevation), one signature ability per job	
+checklist	F7	unlisted	-	Frostpeak Fortress: towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)	
+checklist	F8	unlisted	-	Reach shown, damage preview, undo move before acting, goal always on screen	
+checklist	F9	unlisted	-	Modes: 1v1 and 1v1v1 free-for-all	
+checklist	F10	unlisted	-	Online by room code (peer-to-peer, intents only) and same-screen hotseat	
+checklist	S1	unlisted	-	team builder (roster of 10, race, job, 3 item slots) · in the slice	
+checklist	S2	unlisted	-	team reveal · in the slice	
+checklist	S3	unlisted	-	blind pick · in the slice	
+checklist	S4	unlisted	-	deploy with facing · in the slice	
+checklist	S5	unlisted	-	CT battle with deterministic damage · in the slice	
+checklist	S6	unlisted	-	online play · in the slice	
+checklist	S7	unlisted	-	1v1v1 mode · in the slice	
+checklist	M1	unlisted	-	Title: Hotseat or Online (host / join with a room code), mode 1v1 or 1v1v1, team size.	
+checklist	M2	unlisted	-	Each player opens the team builder with a starter roster of 10 they can change: race, job, weapon, clothes, accessory, stats updating live.	
+checklist	M3	unlisted	-	Both rosters are revealed.	
+checklist	M4	unlisted	-	Each player secretly picks N units, then both picks flip at once.	
+checklist	M5	unlisted	-	Hidden deploy with facing on Frostpeak Fortress.	
+checklist	M6	unlisted	-	Battle: the CT bar shows who acts next; the first unit lights its reach, and the damage preview shows a back hit from high ground doing far more — the first readable, decisive hit.	
+checklist	C1	unlisted	-	The opponent is a person.	
+checklist	C2	unlisted	-	Trouble comes when the lines meet around the third turn: thin ice slows heavy units, the frozen lake doubles knockback, towers give height.	
+checklist	C3	unlisted	-	A loss ends the match; rematch is one click away.	
+checklist	C4	unlisted	-	No round limit.	
+webgl	ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)
+browser	HeadlessChrome/158.0.0.0
+console	play	1835	[.WebGL-0x14dc00346600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	cover
+scene	play	29	builder
+scene	play	57	cover
+scene	play	85	builder
+scene	play	113	reveal
+scene	play	141	cover
+scene	play	169	pick
+scene	play	197	cover
+scene	play	225	pick
+scene	play	253	flip
+scene	play	281	cover
+scene	play	309	deploy
+scene	play	337	cover
+scene	play	365	deploy
+scene	play	393	play
+measure	step-time	play	0.037	4.600	712
+lane	play	stop	11.9	624
+console	play	0	[.WebGL-0x14dc00346600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x14dc00346600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	947,340,956,350	19.5	13.18	inside	H
+text	play	html	454,16,485,36	18.0	16.46	inside	1v1
+text	play	html	485,16,716,36	18.0	16.46	inside	· Last team standing · Turn 2
+text	play	html	723,20,749,35	18.0	3.84	inside	Blue
+text	play	html	782,20,804,35	18.0	3.32	inside	Red
+text	play	html	569,36,711,57	18.0	4.79	inside	Blue: your move
+text	play	html	1082,16,1170,31	18.0	10.15	inside	Turn order (CT)
+text	play	html	1100,33,1132,48	18.0	16.46	inside	Moss
+text	play	html	1140,33,1211,48	18.0	10.15	inside	White Mage
+text	play	html	1100,50,1137,65	18.0	16.46	inside	Clover
+text	play	html	1145,50,1211,65	18.0	10.15	inside	Black Mage
+text	play	html	1100,67,1134,82	18.0	16.46	inside	Nettle
+text	play	html	1142,67,1173,82	18.0	10.15	inside	Monk
+text	play	html	1100,84,1125,99	18.0	16.46	inside	Quill
+text	play	html	1133,84,1195,99	18.0	10.15	inside	Summoner
+text	play	html	1100,101,1138,116	18.0	16.46	inside	Fennel
+text	play	html	1146,101,1213,116	18.0	10.15	inside	White Mage
+text	play	html	1100,118,1131,133	18.0	16.46	inside	Moss
+text	play	html	1139,118,1207,133	18.0	10.15	inside	White Mage
+text	play	html	1100,135,1137,150	18.0	16.46	inside	Clover
+text	play	html	1145,135,1211,150	18.0	10.15	inside	Black Mage
+text	play	html	1100,152,1118,167	18.0	16.46	inside	Pip
+text	play	html	1126,152,1187,167	18.0	10.15	inside	Iron Knight
+text	play	html	1100,169,1138,184	18.0	16.46	inside	Fennel
+text	play	html	1146,169,1213,184	18.0	10.15	inside	White Mage
+text	play	html	1082,188,1254,203	18.0	10.15	inside	Haste +40% CT · Slow half CT
+text	play	html	25,21,51,36	18.0	3.84	inside	Blue
+text	play	html	66,18,108,38	18.0	16.46	inside	Moss
+text	play	html	116,21,223,36	18.0	10.15	inside	Bunny White Mage
+text	play	html	18,42,73,57	18.0	16.46	inside	HP 56/56
+text	play	html	18,61,247,76	18.0	16.46	inside	ATK 7 DEF 5 MATK 16 MDEF 19 SPD 11
+text	play	html	18,76,238,91	18.0	16.46	inside	Move 3 · Jump 1 · Reach 1-1 · CT 110
+text	play	html	18,91,273,121	18.0	10.15	inside	Cedar Staff · Frostweave Robe · Lucky Bell — Quick Cast
+text	play	html	29,659,73,674	18.0	11.20	inside	1 Move
+text	play	html	103,659,153,674	18.0	11.20	inside	2 Attack
+text	play	html	183,659,283,674	18.0	11.20	inside	3 Mending Light
+text	play	html	313,659,351,674	18.0	10.49	inside	4 Wait
+text	play	html	381,659,451,674	18.0	11.20	inside	Undo move
+text	play	html	18,687,265,702	18.0	14.28	inside	Choose a blue tile to move (Esc: skip to act)
+text	play	html	550,690,651,705	18.0	14.07	inside	The battle begins.
+text	play	html	1199,257,1261,272	18.0	9.05	inside	Surrender
+text	play	html	934,686,1020,701	18.0	11.20	inside	Rotate left (Q)
+text	play	html	1050,686,1144,701	18.0	11.20	inside	Rotate right (E)
+text	play	html	1174,686,1257,701	18.0	11.20	inside	Sound on (M)
+screen	play	drawn
+shot	play	prototypes/tactics-clash/evidence/play.png
+responds	same	420

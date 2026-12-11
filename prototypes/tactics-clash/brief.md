@@ -1,0 +1,99 @@
+# Game Brief: Tactics Clash
+
+## In your words
+make me a new veriosn of the game using my github game dev
+
+Concept docs: tactics-clash-handoff-prompt.md and tactics-clash-pvp-design.md (fields pulled from them).
+
+Changes: i want it to be 1v1, 1,1,1 options
+needs to be playable online,
+
+instead of a pool of 10 each person can make a roster of 10 units and can change each unit to onr of 3 races and one of the jobs, it has access to 3 different items , clothes, accessory and wepon per class to chosoe form each affecting its stats or having bonusses.
+ no snake draftg just see the enemys team and blind picks form their roster the units they want to take in combat.
+
+no round limit
+
+Team size: player a vs player b and a gmae  mdoe of player 1 vs player b vs player c
+
+**Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
+
+**Genre:** tactical RPG + competitive multiplayer
+
+**Controls:** mouse: click a unit or tile to select, move and target; buttons for Move / Act / Wait. Right-drag or Q/E rotates the camera, scroll zooms. Esc cancels or undoes a move.
+
+**Question:** Does reading the enemy roster and blind-picking a counter make the fight that follows feel like *your* win?
+
+**Hooks:** own-built 10-unit rosters with per-job gear choices → open team reveal → blind pick → hidden deploy with facing → deterministic CT battle where facing and elevation decide damage.
+
+**Intent:** needs 2 players (you said) · needs 3 players for free-for-all (you said)
+
+## Look and references
+- Look: glossy stylized 3D — rounded, shiny, big-headed low-poly chibi animal-folk built from primitives with a reflective environment map. Bunny (long ears, slim), Armadillo (banded shell dome), Chicken (comb, beak, round body). Jobs layer gear: helmets, wizard hats, hoods, headbands, crowns, plus a class weapon. Team rings blue / red / gold. Frostpeak palette: ice blue, snow white, slate stone, warm team accents. Every figure drawn, no emoji, no plain circles.
+- References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick).
+- View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*
+
+## First minute
+Title: Hotseat or Online (host / join with a room code), mode 1v1 or 1v1v1, team size. Each player opens the team builder with a starter roster of 10 they can change: race, job, weapon, clothes, accessory, stats updating live. Both rosters are revealed. Each player secretly picks N units, then both picks flip at once. Hidden deploy with facing on Frostpeak Fortress. Battle: the CT bar shows who acts next; the first unit lights its reach, and the damage preview shows a back hit from high ground doing far more — the first readable, decisive hit.
+
+## Challenge
+The opponent is a person. Trouble comes when the lines meet around the third turn: thin ice slows heavy units, the frozen lake doubles knockback, towers give height. A loss ends the match; rematch is one click away. No round limit.
+
+## Core loop
+- Build roster → see enemy roster(s) → blind pick a counter → deploy with facing
+- Each CT turn: move (elevation-aware reach), act (attack / job ability), choose facing
+- Damage is deterministic from stats, gear, facing and height; statuses Haste, Slow, Hamstring
+- Last team standing wins → rematch
+
+## Goal & fail state
+- Win: be the last team with units standing (1v1 or 1v1v1). Surrender always available. No round limit.
+
+## Features
+- [x] 3 races × 15 jobs, stat grades and race mods from the design doc, race job-locks
+- [x] Team builder: 10 units each; per job 3 weapons, 3 clothes, 3 accessories, each changing stats or giving a bonus; saved in the browser
+- [x] Full team reveal, then simultaneous blind pick of N units
+- [x] Hidden deploy with facing
+- [x] CT initiative with turn-order forecast, Haste / Slow / Hamstring
+- [x] Deterministic damage with preview (facing + elevation), one signature ability per job
+- [x] Frostpeak Fortress: towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
+- [x] Reach shown, damage preview, undo move before acting, goal always on screen
+- [x] Modes: 1v1 and 1v1v1 free-for-all
+- [ ] Online by room code (peer-to-peer, intents only) and same-screen hotseat
+
+## Your systems
+- team builder (roster of 10, race, job, 3 item slots) · in the slice
+- team reveal · in the slice
+- blind pick · in the slice
+- deploy with facing · in the slice
+- CT battle with deterministic damage · in the slice
+- online play · in the slice
+- 1v1v1 mode · in the slice
+- matchmaking / ranked ladder · later
+
+## Keep
+-
+
+## Avoid
+- snake draft
+- round limit
+- preset roster pool (each player makes their own)
+- RNG on hits; hidden information except simultaneous choices
+- Square Enix names, art or assets
+- stat purchases or permanent leveling
+
+## Out of scope
+- Matchmaking, Elo / ranked ladder, seasons: needs a server
+- Ashveil Caldera and Mosswall Ruins maps, Siege mode: add it as a feature
+- Bans phase: add it as a feature
+- Godot port: /setup-engine after you've played it
+
+## Build order
+1. The slice: build rosters → reveal → blind pick → deploy → battle → results → rematch, on Frostpeak, 1v1 and 1v1v1, hotseat and online.
+2. Second map + Siege control point
+3. Bans, matchmaking
+
+---
+**Kill condition:** if the blind pick never feels like an answer to the enemy roster after one tuning pass.
+
+**Who it's for / what they feel:** tactics fans who want chess-like PvP: "I read you and I won."
+
+**Games you love / don't:** Love Final Fantasy Tactics (the battle engine).

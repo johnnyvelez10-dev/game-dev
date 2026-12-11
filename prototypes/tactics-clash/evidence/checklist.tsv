@@ -1,0 +1,30 @@
+L1	pass	evidence/figures.png	glossy primitive chibis: bunny ears, armadillo banded shell, chicken comb and beak; job hats and weapons; team rings
+L2	pass	evidence/reveal.png	FFT-like grid/CT/jobs/facing, chunky glossy 3D, open team sheet before the pick
+L3	pass	evidence/play.png	angled orthographic 3D board; Q/E rotate in 90 degree steps (index.html:377), wheel zoom
+F1	pass	evidence/builder.png	3 races, 15 jobs with design grades and race mods; locked jobs greyed (rules.js:28)
+F2	pass	evidence/builder.png	10-unit roster, 3 weapons / 3 clothes / 3 accessories per job with stat mods or bonuses (data.js:106), saved to localStorage
+F3	pass	evidence/pick.png	full reveal of every roster, then hidden pick released together by the host (index.html:210)
+F4	pass	evidence/deploy.png	each player places and turns units on their spawn tiles out of sight of the others
+F5	pass	evidence/play.png	CT ticks by SPD, turn-order list; Haste/Slow multipliers and Hamstring CT loss (rules.js:84, rules.js:118)
+F6	pass	evidence/preview.png	no hit chance; damage from stats, facing and height (rules.js:238) with a preview; one ability per job
+F7	pass	data.js:156	towers h3, ledges h1, frozen lake doubles pushes (rules.js:331), thin ice cracks under heavy armour (rules.js:319)
+F8	pass	evidence/play.png	blue reach tiles, preview box, Undo move button, goal and turn number at the top
+F9	pass	evidence/online-1v1v1.png	1v1 on Frostpeak Fortress 8x8; 1v1v1 on Frostpeak Crossing 10x10 (data.js:173)
+F10	not_assessed	net.js:35	hotseat played to the end; online play passed between three tabs over the same code, but the internet transport (PeerJS) could not run here: no internet in the sandbox
+S1	pass	evidence/builder.png	roster of 10, race, job, three item slots
+S2	pass	evidence/reveal.png	all rosters shown in full with stats and gear
+S3	pass	evidence/pick.png	secret pick, revealed together
+S4	pass	evidence/deploy.png	hidden placement with facing
+S5	pass	evidence/results.png	CT battle played to a winner with deterministic rules
+S6	pass	evidence/online-1v1v1.png	host, room code, join, every phase synced; all three machines ended with identical battle state
+S7	pass	evidence/online-1v1v1.png	three-way free-for-all, last team standing
+M1	pass	index.html:383	title: Hotseat 1v1 / 1v1v1, Host a room, Join with code, units per player
+M2	pass	evidence/builder.png	starter roster of 10, race/job/weapon/clothes/accessory, stats update live
+M3	pass	evidence/reveal.png	both rosters revealed
+M4	pass	evidence/flip.png	secret picks, then all flipped at once
+M5	pass	evidence/deploy.png	hidden deploy with facing on Frostpeak Fortress
+M6	pass	evidence/preview.png	turn order shown, reach lit, preview names facing and height bonus (index.html:918)
+C1	pass	index.html:210	no AI: every seat is a person, on one screen or online
+C2	not_assessed	rules.js:319	thin ice, lake pushes and tower height are built; when the lines first meet depends on how people play
+C3	pass	evidence/results.png	results screen with Rematch (pick again) one click away
+C4	pass	rules.js:164	no turn cap anywhere: the match ends only when one team is left or a player surrenders
