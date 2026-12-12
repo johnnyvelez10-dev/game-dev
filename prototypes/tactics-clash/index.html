@@ -65,6 +65,7 @@
 <script src="rules.js"></script>
 <script src="gl.js"></script>
 <script src="figures.js"></script>
+<script src="portraits.js"></script>
 <script src="net.js"></script>
 <script>
 'use strict';
@@ -303,14 +304,15 @@ function partsFor(entry, team) {
   return partCache.get(k);
 }
 function drawPortraits(t) {
-  if (!GL_OK) return;
   const sr = stage.getBoundingClientRect();
   for (const el of UI.querySelectorAll('[data-pt]')) {
     const r = el.getBoundingClientRect();
     const rect = { x: (r.left - sr.left) / K, y: (r.top - sr.top) / K, w: r.width / K, h: r.height / K };
     if (rect.w < 4 || rect.y > H || rect.x > W) continue;
+    if (!GL_OK && rect.w > 100) continue;
     const [seat, i] = el.dataset.pt.split(':').map(Number);
     const entry = el.dataset.ed ? JSON.parse(el.dataset.ed) : match.rosters[seat][i];
+    if (rect.w <= 130) { drawHeadshot(ctx, entry, seat, rect, el.dataset.dead === '1'); continue; } // close-up: painted headshot
     const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
     const folk = unitStyle() === 1;
     R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
@@ -998,7 +1000,7 @@ function renderBattleUI() {
   const modeHelp = { move: 'Choose a blue tile to move (Esc: skip to act)', attack: 'Choose a red target', ability: `Aim ${ab ? ab.name : ''}`,
     confirm: 'Click the target again to confirm, or pick another', facing: 'Choose a facing: click a gold tile or use arrows, then Space', menu: 'Choose an action', after: '', watch: '' }[ui.mode] || '';
   UI.innerHTML = `
-    <div class="abs panel" style="left:390px;top:8px;width:674px;padding:6px 12px;text-align:center">
+    <div class="abs panel" style="left:442px;top:8px;width:622px;padding:6px 12px;text-align:center">
       <b>${MODES[match.mode].name}</b> · ${MAPS[match.mapId].name} · Last team standing · Turn ${battle.turnNo}
       &nbsp; ${teams.map(s => `${teamTag(s)} ${battle.units.filter(x => x.team === s && x.alive).length}`).join(' ')}
       <div style="font-size:18px;font-weight:bold;color:${u ? TEAM_COLORS[u.team] : '#fff'};text-shadow:0 1px 0 #000">${esc(who)}</div></div>
@@ -1008,7 +1010,7 @@ function renderBattleUI() {
         <div class="pt" style="width:26px;height:26px;border-width:2px;border-color:${TEAM_COLORS[o.team]}" data-pt="${o.team}:${o.idx}"></div>${esc(o.name)} <span class="tiny">${JOBS[o.job].name}</span></div>`; }).join('')}
       <div class="tiny" style="margin-top:4px">Haste +40% CT · Slow half CT</div></div>
     ${u ? unitPanel(u, 'left:8px;top:8px') : ''}
-    ${hoverCard != null && hoverCard !== battle.active && battle.units[hoverCard].alive ? unitPanel(battle.units[hoverCard], 'left:8px;top:176px;opacity:.97') : ''}
+    ${hoverCard != null && hoverCard !== battle.active && battle.units[hoverCard].alive ? unitPanel(battle.units[hoverCard], 'left:8px;top:156px;opacity:.97') : ''}
     ${mine && ui.mode !== 'watch' && ui.mode !== 'after' ? `<div class="abs panel p" style="left:8px;bottom:8px;width:520px;padding:8px">
       <div class="row">
         <button class="btn sm ${ui.mode === 'move' ? 'on' : ''}" data-a="bmode" data-v="move" ${battle.moved ? 'disabled' : ''}>1 Move</button>
@@ -1025,8 +1027,8 @@ function renderBattleUI() {
 }
 function unitPanel(u, pos) {
   const j = JOBS[u.job], st = [u.haste ? 'Haste ' + u.haste : '', u.slow ? 'Slow ' + u.slow : '', u.guarded ? 'Guard ' + u.guarded : ''].filter(Boolean).join(', ');
-  return `<div class="abs panel" style="${pos};width:372px;padding:8px;display:flex;gap:8px">
-    <div class="pt mid" style="border-color:${TEAM_COLORS[u.team]};${u.alive ? '' : 'filter:grayscale(1)'}" data-pt="${u.team}:${u.idx}"></div><div style="flex:1;min-width:0">
+  return `<div class="abs panel" style="${pos};width:424px;padding:8px;display:flex;gap:10px">
+    <div class="pt" style="width:116px;height:116px;border-width:3px;border-color:${TEAM_COLORS[u.team]}" data-pt="${u.team}:${u.idx}" data-dead="${u.alive ? 0 : 1}"></div><div style="flex:1;min-width:0">
     <div class="row">${teamTag(u.team)}<b style="font-size:16px">${esc(u.name)}</b><span class="small muted">${RACES[u.race].name} ${j.name}</span></div>
     <div class="row small" style="margin:4px 0"><span>HP ${u.hp}/${u.maxhp}</span><div class="bar" style="flex:1"><i style="width:${u.hp / u.maxhp * 100}%"></i></div></div>
     <div class="small">ATK ${u.stats.atk} DEF ${u.stats.def} MATK ${u.stats.matk} MDEF ${u.stats.mdef} SPD ${u.stats.spd}</div>

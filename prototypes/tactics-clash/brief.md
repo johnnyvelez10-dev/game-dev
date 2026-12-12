@@ -23,6 +23,7 @@ After play: give me 2 options relistic non huminoid animals with detail and one 
 After play: the beast is my favorite art style
 After play: now make 5 maps
 After play: ahve each portiot of the unit next on the status card during combat
+After play: can you make it a more clsoe up like a head shot but make it look very detailed even another art style to show more detail
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -64,7 +65,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - [x] CT initiative with turn-order forecast, Haste / Slow / Hamstring
 - [x] Deterministic damage with preview (facing + elevation), one signature ability per job
 - [x] Frostpeak Fortress 10x10 (1v1), Frostpeak Crossing 13x13 (1v1v1): towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
-- [x] Unit portraits in battle: on the active unit's status card, a second card for the hovered unit, and in the turn order
+- [x] Painted headshot portraits (a second, illustrated art style: painted fur/feathers/skin, detailed eyes, ink lines, job headgear, armour at the shoulders, team backdrop) on the battle status cards, the hover card, the turn order and every roster list
 - [x] Reach shown, damage preview, undo move before acting, goal always on screen
 - [x] 5 maps, any map in any mode: Frostpeak (snow, thin ice, frozen lake), Ashveil Caldera (lava burns, basalt island), Mosswall Ruins (trees and ruin walls block, moss heals), Sunscar Dunes (quicksand Slows, dunes and mesas), Saltmarsh Delta (deep channels block, bog costs double move, mud banks)
 - [x] Two unit looks, Folk and Beasts, switchable by each player
