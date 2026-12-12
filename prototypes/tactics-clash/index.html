@@ -314,6 +314,7 @@ function drawPortraits(t) {
     const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
     const folk = unitStyle() === 1;
     R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
+    R3.gl.clearColor(0, 0, 0, 0); R3.gl.clear(R3.gl.COLOR_BUFFER_BIT);
     if (big) drawParts([P('cyl', C(T(0, -0.06, 0), S(0.62, 0.1, 0.62)), '#e9f3fa', { gloss: 0.6 })], M4.id());
     drawParts(partsFor(entry, seat), M4.id());
     // the panels sit above the 3D layer: copy the portrait up onto the top canvas
@@ -842,6 +843,7 @@ function stepFx(dt) {
 
 // Battle UI
 let ui = { mode: 'menu' };
+let hoverCard = null; // unit whose status card shows under the active unit's
 const myTurn = () => battle && !battle.over && isMine(battle.units[battle.active].team);
 function onTurnStart() {
   const u = battle.units[battle.active];
@@ -866,6 +868,8 @@ scenes.play = {
     if (!busy() && ui.needRender) { ui.needRender = false; renderBattleUI(); }
     const u = battle.units[battle.active];
     hover = mouse.inside ? pickTile(mouse.x, mouse.y, visUnits()) : null;
+    const hu = hover && unitAt(battle, hover.x, hover.y), hid = hu ? hu.id : null;
+    if (hid !== hoverCard) { hoverCard = hid; if (!busy()) renderBattleUI(); else ui.needRender = true; }
     if (busy() || !myTurn()) { clicks.length = 0; return; }
     // keyboard
     if (pressed('Digit1') && !battle.moved) setMode('move');
@@ -891,6 +895,7 @@ scenes.play = {
       drawParts([P('cone', C(T(0, 0, 0), RX(Math.PI), S(0.12, 0.22, 0.12)), '#ffd65c', { gloss: 1, emit: 0.4 })], M4.chain(T(v.wx, v.wy + figTop() + 0.35 + Math.sin(t * 4) * 0.05, v.wz), RY(t * 2)));
     }
     drawHud(t);
+    drawPortraits(t);
   },
 };
 function visUnits() { return vis.filter(v => v.alpha > 0.02); }
@@ -993,16 +998,17 @@ function renderBattleUI() {
   const modeHelp = { move: 'Choose a blue tile to move (Esc: skip to act)', attack: 'Choose a red target', ability: `Aim ${ab ? ab.name : ''}`,
     confirm: 'Click the target again to confirm, or pick another', facing: 'Choose a facing: click a gold tile or use arrows, then Space', menu: 'Choose an action', after: '', watch: '' }[ui.mode] || '';
   UI.innerHTML = `
-    <div class="abs panel" style="left:316px;top:8px;width:748px;padding:6px 12px;text-align:center">
+    <div class="abs panel" style="left:390px;top:8px;width:674px;padding:6px 12px;text-align:center">
       <b>${MODES[match.mode].name}</b> · ${MAPS[match.mapId].name} · Last team standing · Turn ${battle.turnNo}
       &nbsp; ${teams.map(s => `${teamTag(s)} ${battle.units.filter(x => x.team === s && x.alive).length}`).join(' ')}
       <div style="font-size:18px;font-weight:bold;color:${u ? TEAM_COLORS[u.team] : '#fff'};text-shadow:0 1px 0 #000">${esc(who)}</div></div>
     <div class="abs panel" style="right:8px;top:8px;width:200px;padding:6px 8px">
       <div class="small muted">Turn order (CT)</div>
-      ${order.map((id, i) => { const o = battle.units[id]; return `<div class="row small" style="margin:2px 0;${i === 0 ? 'font-weight:bold' : ''}">
-        <span style="width:10px;height:14px;border-radius:3px;background:${TEAM_COLORS[o.team]};display:inline-block"></span>${esc(o.name)} <span class="tiny">${JOBS[o.job].name}</span></div>`; }).join('')}
+      ${order.map((id, i) => { const o = battle.units[id]; return `<div class="row small" style="margin:2px 0;gap:6px;${i === 0 ? 'font-weight:bold' : ''}">
+        <div class="pt" style="width:26px;height:26px;border-width:2px;border-color:${TEAM_COLORS[o.team]}" data-pt="${o.team}:${o.idx}"></div>${esc(o.name)} <span class="tiny">${JOBS[o.job].name}</span></div>`; }).join('')}
       <div class="tiny" style="margin-top:4px">Haste +40% CT · Slow half CT</div></div>
     ${u ? unitPanel(u, 'left:8px;top:8px') : ''}
+    ${hoverCard != null && hoverCard !== battle.active && battle.units[hoverCard].alive ? unitPanel(battle.units[hoverCard], 'left:8px;top:176px;opacity:.97') : ''}
     ${mine && ui.mode !== 'watch' && ui.mode !== 'after' ? `<div class="abs panel p" style="left:8px;bottom:8px;width:520px;padding:8px">
       <div class="row">
         <button class="btn sm ${ui.mode === 'move' ? 'on' : ''}" data-a="bmode" data-v="move" ${battle.moved ? 'disabled' : ''}>1 Move</button>
@@ -1014,18 +1020,19 @@ function renderBattleUI() {
       ${ui.mode === 'ability' || (ui.mode === 'confirm' && ui.act === 'ability') ? `<div class="tiny">${esc(ab.desc)}</div>` : ''}</div>` : ''}
     <div class="abs panel" style="left:540px;bottom:8px;width:300px;padding:4px 8px;font-size:12px;line-height:1.3;color:#cfe3fb">
       ${battle.log.slice(-4).map(esc).join('<br>') || 'The battle begins.'}</div>
-    <div class="abs p" style="right:8px;top:${30 + order.length * 20 + 40}px"><button class="btn sm red" data-a="surrender">Surrender</button></div>
+    <div class="abs p" style="right:8px;top:${30 + order.length * 30 + 44}px"><button class="btn sm red" data-a="surrender">Surrender</button></div>
     ${camButtons()}`;
 }
 function unitPanel(u, pos) {
   const j = JOBS[u.job], st = [u.haste ? 'Haste ' + u.haste : '', u.slow ? 'Slow ' + u.slow : '', u.guarded ? 'Guard ' + u.guarded : ''].filter(Boolean).join(', ');
-  return `<div class="abs panel" style="${pos};width:300px;padding:8px">
+  return `<div class="abs panel" style="${pos};width:372px;padding:8px;display:flex;gap:8px">
+    <div class="pt mid" style="border-color:${TEAM_COLORS[u.team]};${u.alive ? '' : 'filter:grayscale(1)'}" data-pt="${u.team}:${u.idx}"></div><div style="flex:1;min-width:0">
     <div class="row">${teamTag(u.team)}<b style="font-size:16px">${esc(u.name)}</b><span class="small muted">${RACES[u.race].name} ${j.name}</span></div>
     <div class="row small" style="margin:4px 0"><span>HP ${u.hp}/${u.maxhp}</span><div class="bar" style="flex:1"><i style="width:${u.hp / u.maxhp * 100}%"></i></div></div>
     <div class="small">ATK ${u.stats.atk} DEF ${u.stats.def} MATK ${u.stats.matk} MDEF ${u.stats.mdef} SPD ${u.stats.spd}</div>
     <div class="small">Move ${u.move} · Jump ${u.jump} · Reach ${u.range[0]}-${u.range[1]} · CT ${Math.round(u.ct)}</div>
     <div class="tiny">${u.gear.map(esc).join(' · ')}${u.bonuses.length ? ' — ' + u.bonuses.map(b => BONUSES[b].split(':')[0]).join(', ') : ''}</div>
-    ${st ? `<div class="small" style="color:#7ef3ff">${st}</div>` : ''}</div>`;
+    ${st ? `<div class="small" style="color:#7ef3ff">${st}</div>` : ''}</div></div>`;
 }
 actions.bmode = v => { if (myTurn() && !busy()) setMode(v); };
 actions.bundo = () => { if (myTurn() && !busy()) cancel(); };
