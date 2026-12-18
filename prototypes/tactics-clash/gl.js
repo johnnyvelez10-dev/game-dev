@@ -81,6 +81,16 @@ void main(){
 }`;
 const INK = [0.16, 0.11, 0.12]; // outline colour: warm dark brown-black
 
+// Painted sprites: camera-facing cards with an alpha cut-out (no sorting needed).
+const SVS = `
+attribute vec2 aQ; attribute vec2 aUV;
+uniform mat4 uVP; uniform vec3 uCenter, uRight, uUp; uniform vec2 uSize; uniform float uFlip;
+varying vec2 vUV;
+void main(){ vec3 w = uCenter + uRight*(aQ.x*uSize.x) + uUp*(aQ.y*uSize.y); vUV = vec2(mix(aUV.x, 1.0-aUV.x, uFlip), aUV.y); gl_Position = uVP*vec4(w,1.0); }`;
+const SFS = `
+precision mediump float; varying vec2 vUV; uniform sampler2D uTex; uniform float uAlpha, uFlash;
+void main(){ vec4 c = texture2D(uTex, vUV); if (c.a < 0.45) discard; gl_FragColor = vec4(mix(c.rgb, vec3(1.0), uFlash), uAlpha); }`;
+
 const R3 = {
   gl: null, prog: null, loc: {}, meshes: {}, canvas: null, scale: 1, vp: M4.id(), view: [0, 1, 0],
   /** Set up GL on a canvas. Returns false if WebGL is missing. */
@@ -94,6 +104,15 @@ const R3 = {
     this.prog = p; gl.useProgram(p);
     for (const n of ['aPos', 'aNor', 'aCol']) this.loc[n] = gl.getAttribLocation(p, n);
     for (const n of ['uModel', 'uVP', 'uNM', 'uColor', 'uView', 'uGloss', 'uAlpha', 'uFlash', 'uEmit', 'uInk', 'uOutline']) this.loc[n] = gl.getUniformLocation(p, n);
+    // sprite program
+    const sp = gl.createProgram(); gl.attachShader(sp, sh(gl.VERTEX_SHADER, SVS)); gl.attachShader(sp, sh(gl.FRAGMENT_SHADER, SFS)); gl.linkProgram(sp);
+    this.sp = sp; this.sl = {};
+    for (const n of ['aQ', 'aUV']) this.sl[n] = gl.getAttribLocation(sp, n);
+    for (const n of ['uVP', 'uCenter', 'uRight', 'uUp', 'uSize', 'uFlip', 'uTex', 'uAlpha', 'uFlash']) this.sl[n] = gl.getUniformLocation(sp, n);
+    this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.05, 0, 1, 0.5, -0.05, 1, 1, 0.5, 0.95, 1, 0, -0.5, -0.05, 0, 1, 0.5, 0.95, 1, 0, -0.5, 0.95, 0, 0]), gl.STATIC_DRAW);
+    this.texes = new WeakMap();
+    gl.useProgram(p);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     this.meshes = {
       sphere: this.mesh(genSphere(cheap ? 12 : 20, cheap ? 9 : 14)), cyl: this.mesh(genCyl(cheap ? 10 : 18)),
@@ -125,7 +144,9 @@ const R3 = {
     gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.clear(gl.DEPTH_BUFFER_BIT);
     const d = 40, eye = [target[0] + Math.sin(yaw) * Math.cos(pitch) * d, target[1] + Math.sin(pitch) * d, target[2] + Math.cos(yaw) * Math.cos(pitch) * d];
     const aspect = rect.w / rect.h, halfW = halfH * aspect;
-    this.vp = M4.mul(M4.ortho(-halfW, halfW, -halfH, halfH, 0.1, 100), M4.lookAt(eye, target, [0, 1, 0]));
+    const V = M4.lookAt(eye, target, [0, 1, 0]);
+    this.vp = M4.mul(M4.ortho(-halfW, halfW, -halfH, halfH, 0.1, 100), V);
+    this.camRight = [V[0], V[4], V[8]]; this.camUp = [V[1], V[5], V[9]];
     const vl = Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]);
     this.view = [(eye[0] - target[0]) / vl, (eye[1] - target[1]) / vl, (eye[2] - target[2]) / vl];
     this.rect = rect; this.inkW = Math.max(0.026, halfH * 0.0075); // outline thickness follows the zoom
@@ -135,6 +156,28 @@ const R3 = {
   project(p) {
     const c = M4.xf(this.vp, p), r = this.rect;
     return { x: r.x + (c[0] / c[3] * 0.5 + 0.5) * r.w, y: r.y + (1 - (c[1] / c[3] * 0.5 + 0.5)) * r.h, z: c[2] / c[3] };
+  },
+  /** Draw a painted sprite canvas standing at `at` (feet), w x h world units, facing the camera. */
+  sprite(canvas, at, w, h, opt = {}) {
+    const gl = this.gl, L = this.sl;
+    let tex = this.texes.get(canvas);
+    if (!tex) {
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.texes.set(canvas, tex);
+    }
+    gl.useProgram(this.sp); gl.disable(gl.CULL_FACE);
+    gl.uniformMatrix4fv(L.uVP, false, this.vp); gl.uniform3fv(L.uCenter, at); gl.uniform3fv(L.uRight, this.camRight); gl.uniform3fv(L.uUp, this.camUp);
+    gl.uniform2f(L.uSize, w, h); gl.uniform1f(L.uFlip, opt.flip ? 1 : 0); gl.uniform1f(L.uAlpha, opt.alpha ?? 1); gl.uniform1f(L.uFlash, opt.flash || 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(L.uTex, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(L.aQ); gl.vertexAttribPointer(L.aQ, 2, gl.FLOAT, false, 16, 0);
+    gl.enableVertexAttribArray(L.aUV); gl.vertexAttribPointer(L.aUV, 2, gl.FLOAT, false, 16, 8);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(L.aQ); gl.disableVertexAttribArray(L.aUV);
+    gl.enable(gl.CULL_FACE); gl.useProgram(this.prog);
   },
   draw(mesh, model, color, opt = {}) {
     const gl = this.gl, L = this.loc;
@@ -243,13 +286,13 @@ function genFan(seg) { // half-disc in the XY plane, thickness along Z
 const HU = 0.42; // world units per height level
 const TILE_COLORS = {
   s: { top: '#f1efe6', top2: '#e6e6de', side: '#8d8a9a' },
-  r: { top: '#b7b2a6', top2: '#aca79b', side: '#7a7266' },
-  t: { top: '#a39a8c', top2: '#9a9183', side: '#665d52' },
+  r: { top: '#dfe4ea', top2: '#d6dbe2', side: '#7a7266' },   // rock ledge, snow-dusted
+  t: { top: '#f4f7fa', top2: '#eaeff4', side: '#5f5a58' },   // peak, snow-capped
   l: { top: '#9fd3e0', top2: '#94cad8', side: '#5d8796' },
   i: { top: '#d3ecf0', top2: '#c8e4ea', side: '#82a4ae' },
   a: { top: '#8d837b', top2: '#857b73', side: '#5a4f4a' },   // ash
   v: { top: '#ff7a1c', top2: '#ff8d2c', side: '#6a2c1a' },   // lava
-  k: { top: '#625b58', top2: '#5a5451', side: '#3c3537' },   // basalt
+  k: { top: '#7a716c', top2: '#726964', side: '#4a4244' },   // basalt
   n: { top: '#9cbf6a', top2: '#93b663', side: '#7a5e42' },   // grass
   m: { top: '#5f9a4a', top2: '#589245', side: '#6b5238' },   // moss
   c: { top: '#b9b2a2', top2: '#b0a998', side: '#7d7466' },   // cobble

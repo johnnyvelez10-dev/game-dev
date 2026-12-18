@@ -63,9 +63,11 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="rules.js"></script>
+<script src="mapgen.js"></script>
 <script src="gl.js"></script>
 <script src="figures.js"></script>
 <script src="portraits.js"></script>
+<script src="sprites.js"></script>
 <script src="net.js"></script>
 <script>
 'use strict';
@@ -205,16 +207,30 @@ function toHost(msg) { if (NET.kind === 'client') NET.link.send(msg); else hostH
 function deliver(msg) { if (NET.kind === 'host') NET.link.broadcast(msg); clientHandle(msg); }
 
 /** Start a match from the host (or hotseat): everybody goes to the team builder. */
-let mapChoice = 'frostpeak';
+let mapChoice = 'frostpeak', layoutMode = 'random';
+/** A fresh map seed: random layout each match; sent to every player so all build the same map. */
+function newSeed() { return params.get('mapseed') ? Number(params.get('mapseed')) : 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999999); }
+function pickMap(mode) {
+  if (layoutMode !== 'random') return { mapId: mapFor(mapChoice, mode), gen: null };
+  const gen = { choice: mapChoice, mode, seed: newSeed() };
+  return { mapId: registerGenerated(gen.choice, gen.mode, gen.seed), gen };
+}
 function hostStart(mode, teamSize) {
-  const m = MODES[mode], mapId = mapFor(mapChoice, mode);
-  HOST = { mode, seats: m.seats, teamSize, mapId, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0 };
-  deliver({ t: 'start', mode, seats: m.seats, teamSize, mapId, cfg: HOST.cfg });
+  const m = MODES[mode], { mapId, gen } = pickMap(mode);
+  HOST = { mode, seats: m.seats, teamSize, mapId, gen, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0 };
+  deliver({ t: 'start', mode, seats: m.seats, teamSize, mapId, gen, cfg: HOST.cfg });
 }
 function mapButtons() {
   return `<div class="row" style="flex-wrap:wrap;gap:4px">${MAP_CHOICES.map(c => `<button class="btn sm ${mapChoice === c.id ? 'on' : ''}" data-a="map" data-v="${c.id}">${c.name}</button>`).join('')}</div>
-    <div class="tiny" style="margin-top:3px">${esc(MAP_CHOICES.find(c => c.id === mapChoice).blurb)}</div>`;
+    <div class="row" style="gap:4px;margin-top:4px"><span class="tiny">Layout</span>
+      <button class="btn sm ${layoutMode === 'random' ? 'on' : ''}" data-a="layout" data-v="random">Random (biome rules)</button>
+      <button class="btn sm ${layoutMode === 'classic' ? 'on' : ''}" data-a="layout" data-v="classic">Classic</button></div>
+    <div class="tiny" style="margin-top:3px">${esc(MAP_CHOICES.find(c => c.id === mapChoice).blurb)}${layoutMode === 'random' ? ' ' + esc(BIOME_RULE[BIOME_OF[mapChoice]]) : ''}</div>`;
 }
+const BIOME_RULE = { frost: 'New layout each match: always steep and cold, cliffs up to 4 high.', ash: 'New layout each match: lava rivers and basalt ledges.',
+  moss: 'New layout each match: tree clusters, ruin walls and moss.', sand: 'New layout each match: mostly flat, a few mesas and quicksand pits.',
+  marsh: 'New layout each match: deep channels with bog fords and mud banks.' };
+actions.layout = v => { layoutMode = v; const o = sceneObj(); if (o.render) o.render(); else go(scene); };
 actions.map = v => { mapChoice = v; const o = sceneObj(); if (o.render) o.render(); else go(scene); };
 function allIn(arr) { for (let i = 0; i < HOST.seats; i++) if (!arr[i]) return false; return true; }
 function sanitizeRoster(r) {
@@ -250,16 +266,22 @@ function hostHandle(seat, msg) {
     const it = { ...msg.it, team: NET.kind === 'hot' ? msg.it.team : s };
     deliver({ t: 'intent', seq: HOST.seq++, it });
   } else if (msg.t === 'rematch') { HOST.picks = []; HOST.deploys = []; HOST.seq = 0; deliver({ t: 'rosters', rosters: HOST.rosters }); }
+  else if (msg.t === 'newmap') {
+    const { mapId, gen } = pickMap(HOST.mode); HOST.mapId = mapId; HOST.gen = gen;
+    HOST.picks = []; HOST.deploys = []; HOST.seq = 0; deliver({ t: 'remap', mapId, gen }); deliver({ t: 'rosters', rosters: HOST.rosters });
+  }
   else if (msg.t === 'newteams') { hostStart(HOST.mode, HOST.teamSize); }
 }
 const readyList = arr => [...Array(HOST.seats).keys()].map(i => !!arr[i]);
 
 /** Every machine: follow the host's messages. */
 function clientHandle(msg) {
+  if (msg.gen) registerGenerated(msg.gen.choice, msg.gen.mode, msg.gen.seed); // build the same random map here
   if (msg.t === 'start') {
     match = { mode: msg.mode, seats: msg.seats, teamSize: msg.teamSize, mapId: msg.mapId, cfg: msg.cfg, rosters: [], picks: [], deploys: [] };
     battle = null; queue = mySeats(); ready = []; go('builder');
   } else if (msg.t === 'status') { ready = msg.ready; if (sceneObj().status) sceneObj().status(); }
+  else if (msg.t === 'remap') { match.mapId = msg.mapId; }
   else if (msg.t === 'rosters') { match.rosters = msg.rosters; match.picks = []; battle = null; ready = []; go('reveal'); }
   else if (msg.t === 'picks') { match.picks = msg.picks; ready = []; go('flip'); }
   else if (msg.t === 'battle') {
@@ -309,10 +331,15 @@ function drawPortraits(t) {
     const r = el.getBoundingClientRect();
     const rect = { x: (r.left - sr.left) / K, y: (r.top - sr.top) / K, w: r.width / K, h: r.height / K };
     if (rect.w < 4 || rect.y > H || rect.x > W) continue;
-    if (!GL_OK && rect.w > 100) continue;
     const [seat, i] = el.dataset.pt.split(':').map(Number);
     const entry = el.dataset.ed ? JSON.parse(el.dataset.ed) : match.rosters[seat][i];
     if (rect.w <= 130) { drawHeadshot(ctx, entry, seat, rect, el.dataset.dead === '1'); continue; } // close-up: painted headshot
+    if (paintedMode() && rect.w > 130) {
+      const cv = unitSprite(entry, seat, itemsFor(entry.job).weapon[entry.weapon].type, Math.floor(t * 0.5) % 2 && rect.w > 200 ? 'back' : 'front', unitStyle());
+      const k = Math.min(rect.w / SPW, rect.h / SPH); ctx.drawImage(cv, rect.x + (rect.w - SPW * k) / 2, rect.y + (rect.h - SPH * k) / 2, SPW * k, SPH * k);
+      continue;
+    }
+    if (!GL_OK) continue;
     const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
     const folk = unitStyle() === 1;
     R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
@@ -359,8 +386,17 @@ function drawBoard(marks, units, t) {
   drawParts(scenery, M4.id());
   if (marks.length) { const mm = R3.mesh(buildMarks(boardTiles, marks)); R3.draw(mm, M4.id(), [0.85, 0.85, 0.85], { alpha: 0.78, gloss: 0 }); R3.free(mm); }
   for (const u of units) {
-    const wm = M4.chain(T(u.wx, u.wy, u.wz), RY(u.yaw), u.tip ? RX(u.tip) : M4.id(), S(u.sc || 1, u.sc || 1, u.sc || 1));
     drawParts(ringParts(TEAM_COLORS[u.team]), M4.chain(T(u.wx, u.wy, u.wz), RY(u.yaw)), { alpha: u.alpha });
+    if (paintedMode() && u.ent) {
+      // front or back view from the unit's facing vs the camera; mirrored when it faces screen-left
+      const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
+      const front = fx * R3.view[0] + fz * R3.view[2] > -0.05, flip = fx * R3.camRight[0] + fz * R3.camRight[2] < 0;
+      const cv = unitSprite(u.ent, u.team, u.wt, front ? 'front' : 'back', unitStyle());
+      const w = tune.sprite_width * (u.sc || 1), sink = u.tip ? -u.tip * 0.35 : 0;
+      R3.sprite(cv, [u.wx, u.wy - sink, u.wz], w, w * SPH / SPW, { flip, alpha: u.alpha, flash: Math.max(u.flash || 0, u.glow ? 0.12 : 0) });
+      continue;
+    }
+    const wm = M4.chain(T(u.wx, u.wy, u.wz), RY(u.yaw), u.tip ? RX(u.tip) : M4.id(), S(u.sc || 1, u.sc || 1, u.sc || 1));
     drawParts(u.parts, wm, { alpha: u.alpha, flash: u.flash, emit: u.glow || 0 });
   }
 }
@@ -445,7 +481,18 @@ scenes.title = {
   },
   update() { if (pressed('Enter')) actions.hot('duel'); },
   draw(t) {
-    clear(); if (!GL_OK) return;
+    clear();
+    if (paintedMode()) { // the painted cast, gently bobbing
+      const cast = [['chicken', 'knight', 0], ['bunny', 'blackmage', 1], ['armadillo', 'paladin', 2], ['bunny', 'dancer', 0]];
+      if (GL_OK) R3.clear();
+      cast.forEach(([race, job, team], i) => {
+        const cv = unitSprite({ race, job }, team, itemsFor(job).weapon[0].type, 'front', unitStyle());
+        const w = 150, h = w * SPH / SPW, x = 445 + i * 98, y = 520 - h - Math.abs(Math.sin(t * 2.4 + i)) * 6;
+        ctx.drawImage(cv, x, y, w, h);
+      });
+      return;
+    }
+    if (!GL_OK) return;
     R3.clear();
     R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, figMid(), 0], 0.25 * Math.sin(t * 0.4), 0.22, unitStyle() ? 1.6 : 1.25, H);
     drawParts([P('cyl', C(T(0, -0.12, 0), S(2.6, 0.24, 1.3)), '#eef6fc', { gloss: 0.6 }), P('cyl', C(T(0, -0.3, 0), S(2.7, 0.2, 1.4)), '#7c8a9c')], M4.id());
@@ -457,7 +504,17 @@ scenes.title = {
   },
 };
 const title = {};
-function styleButtons() { return STYLE_NAMES.map((n, i) => `<button class="btn sm ${unitStyle() === i ? 'on' : ''}" data-a="style" data-v="${i}">${n}</button>`).join(''); }
+function styleButtons() {
+  return STYLE_NAMES.map((n, i) => `<button class="btn sm ${unitStyle() === i ? 'on' : ''}" data-a="style" data-v="${i}">${n}</button>`).join('') +
+    `<span class="small" style="margin-left:6px">Models</span>` + ['3D', 'Painted'].map((n, i) => `<button class="btn sm ${(paintedMode() ? 1 : 0) === i ? 'on' : ''}" data-a="models" data-v="${i}">${n}</button>`).join('');
+}
+actions.models = v => {
+  CONFIG.model_render.value = Number(v);
+  try { localStorage.setItem('tclash.models', v); } catch (e) { /* storage blocked */ }
+  const o = sceneObj(); if (o.render) o.render(); else go(scene);
+};
+try { const mv = localStorage.getItem('tclash.models'); if (mv === '0' || mv === '1') CONFIG.model_render.value = Number(mv); } catch (e) { /* storage blocked */ }
+if (params.get('models') === '0' || params.get('models') === '1') CONFIG.model_render.value = Number(params.get('models'));
 actions.style = v => {
   CONFIG.unit_style.value = Number(v); partCache.clear();
   try { localStorage.setItem('tclash.style', v); } catch (e) { /* storage blocked */ }
@@ -720,7 +777,7 @@ scenes.deploy = {
     const s = this.seat, out = [];
     for (const [i, p] of Object.entries(this.place)) {
       const u = match.rosters[s][i], h = boardTiles[p.y][p.x].h;
-      out.push({ team: s, parts: partsFor(u, s), wx: p.x, wy: h * HU, wz: p.y, yaw: facingYaw(p.facing), alpha: 1, tx: p.x, ty: p.y, glow: Number(i) === this.sel ? 0.15 : 0, idx: Number(i) });
+      out.push({ team: s, parts: partsFor(u, s), ent: u, wt: itemsFor(u.job).weapon[u.weapon].type, wx: p.x, wy: h * HU, wz: p.y, yaw: facingYaw(p.facing), alpha: 1, tx: p.x, ty: p.y, glow: Number(i) === this.sel ? 0.15 : 0, idx: Number(i) });
     }
     return out;
   },
@@ -777,7 +834,7 @@ actions.mute = () => { setMuted(!muted); if (sceneObj().render) sceneObj().rende
 let vis = [], fxq = [], fxCur = null, pops = [], hover = null, cursor = null;
 function startPresenter() {
   setBoard(battle.tiles);
-  vis = battle.units.map(u => ({ id: u.id, team: u.team, parts: partsFor(u.entry, u.team), tx: u.x, ty: u.y, wx: u.x, wy: tileH(u.x, u.y), wz: u.y,
+  vis = battle.units.map(u => ({ id: u.id, team: u.team, parts: partsFor(u.entry, u.team), ent: u.entry, wt: u.weaponType, tx: u.x, ty: u.y, wx: u.x, wy: tileH(u.x, u.y), wz: u.y,
     yaw: facingYaw(u.facing), alpha: 1, flash: 0, tip: 0, sc: 1 }));
   fxq = battle.events.splice(0); fxCur = null; pops = []; ui = { mode: 'menu' };
   cursor = { x: battle.units[battle.active].x, y: battle.units[battle.active].y };
@@ -1058,6 +1115,7 @@ scenes.results = {
       <table class="st" style="margin:12px auto;font-size:15px"><tr class="muted"><td></td><td>Standing</td><td>Damage</td><td>KOs</td></tr>${rows}</table>
       <div class="small">Top damage: <b>${esc(mvp.name)}</b> (${JOBS[mvp.job].name}, ${mvp.dealt})</div>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn gold" data-a="rematch">Rematch (pick again)</button>
+        ${match && MAPS[match.mapId] && MAPS[match.mapId].generated ? '<button class="btn" data-a="newmap">New map</button>' : ''}
         <button class="btn" data-a="newteams">Edit teams</button><button class="btn" data-a="leave">Title</button></div>
       <div class="tiny" style="margin-top:6px"><span class="key">Enter</span> rematch</div></div>`;
     state.gained = w != null ? TEAM_NAMES[w] + ' wins' : 'Draw';
@@ -1069,6 +1127,7 @@ scenes.results = {
   },
 };
 actions.rematch = () => toHost({ t: 'rematch' });
+actions.newmap = () => toHost({ t: 'newmap' });
 actions.newteams = () => toHost({ t: 'newteams' });
 
 // Figures: every race and job side by side with its name
@@ -1086,6 +1145,12 @@ scenes.figures = {
     const cols = 6, cw = W / cols, ch = (H - 40) / 3;
     this.cast.forEach(([r, j], i) => {
       const cx = (i % cols) * cw, cy = 40 + Math.floor(i / cols) * ch;
+      if (paintedMode()) {
+        const cv = unitSprite({ race: r, job: j }, i % 3, itemsFor(j).weapon[0].type, Math.floor(t / 2) % 2 ? 'back' : 'front', unitStyle());
+        const hh = ch - 30, ww = hh * SPW / SPH; ctx.drawImage(cv, cx + (cw - ww) / 2, cy, ww, hh);
+        text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
+        return;
+      }
       R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, figMid(), 0], 0.35, 0.15, unitStyle() ? 0.88 : 0.6, H);
       drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[i % 3]), M4.id());
       text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
@@ -1135,6 +1200,7 @@ function quickBattle(mode) {
 
 reset();
 if (MAP_CHOICES.some(c => c.id === params.get('map'))) mapChoice = params.get('map');
+if (params.get('layout') === 'classic' || params.get('layout') === 'random') layoutMode = params.get('layout');
 const startScene = params.get('scene') || 'title';
 if (startScene === 'play') quickBattle(MODES[params.get('mode')] ? params.get('mode') : 'duel');
 else go(startScene);

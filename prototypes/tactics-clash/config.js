@@ -69,7 +69,9 @@ window.CONFIG = {
   team_size_war: { value: 6, min: 4, max: 8, step: 1 },    // units each player brings in Warfront
 
   // --- Presentation ---
-  unit_style: { value: 0, min: 0, max: 1, step: 1 },      // 0 Beasts (realistic animals), 1 Folk (humans and humanoid races); each player's own view
+  unit_style: { value: 0, min: 0, max: 1, step: 1 },
+  model_render: { value: 1, min: 0, max: 1, step: 1 },    // 1 hand-painted sprites, 0 the 3D models; each player's own view
+  sprite_width: { value: 1.4, min: 0.8, max: 2, step: 0.05 }, // world width of a painted unit card      // 0 Beasts (realistic animals), 1 Folk (humans and humanoid races); each player's own view
   move_anim: { value: 0.16, min: 0.05, max: 0.5, step: 0.01 },  // seconds per tile
   hit_anim: { value: 0.45, min: 0.1, max: 1.5, step: 0.05 },
   cam_pitch: { value: 0.62, min: 0.3, max: 1.2, step: 0.01 },   // radians above the horizon

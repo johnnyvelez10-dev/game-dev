@@ -8,6 +8,20 @@
 
 const HS = 256, INK2 = '#2a1c1e';
 const headshotCache = new Map();
+const GRAIN = (() => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  let h = 99; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + r() * 60 | 0},${60 + r() * 40 | 0},${30 + r() * 30 | 0},${0.08 + r() * 0.18})`; g.fillRect(r() * 128, r() * 128, 1 + r() * 1.5, 1 + r() * 1.5); }
+  g.strokeStyle = 'rgba(120,90,50,.18)'; for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128, a = r() * 6.28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
+  return c;
+})();
+/** Press paper grain into everything already painted on a canvas. */
+function grain(g, w, h, alpha) {
+  if (!GRAIN) return;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = alpha;
+  g.fillStyle = g.createPattern(GRAIN, 'repeat'); g.fillRect(0, 0, w, h); g.restore();
+}
 
 /** A cached 256x256 painted headshot for a roster entry in a team colour and unit look. */
 function headshot(entry, team, style) {
@@ -55,7 +69,19 @@ function hatchSide(g, x, y, rx, ry, r) {
   g.save(); ell(g, x - rx * 0.55, y + ry * 0.1, rx * 0.6, ry * 0.95); g.clip();
   g.strokeStyle = INK2; g.globalAlpha = 0.16; g.lineWidth = 1.2;
   for (let i = -ry * 2; i < ry * 2; i += 6) { g.beginPath(); g.moveTo(x - rx * 1.4, y + i); g.lineTo(x - rx * 0.1, y + i - rx * 0.6); g.stroke(); }
+  g.restore();
+  // second, crossing layer deeper in the shadow
+  g.save(); ell(g, x - rx * 0.75, y + ry * 0.25, rx * 0.38, ry * 0.65); g.clip();
+  g.strokeStyle = INK2; g.globalAlpha = 0.13; g.lineWidth = 1;
+  for (let i = -ry * 2; i < ry * 2; i += 5) { g.beginPath(); g.moveTo(x - rx * 1.4, y + i); g.lineTo(x - rx * 0.1, y + i + rx * 0.7); g.stroke(); }
   g.restore(); g.globalAlpha = 1;
+}
+/** Light catching the lit edge of a rounded form. */
+function rim(g, x, y, rx, ry) {
+  g.save(); g.globalAlpha = 0.55; g.strokeStyle = '#fff8e8'; g.lineWidth = 3;
+  g.beginPath(); g.ellipse(x, y, rx - 4, ry - 4, 0, -Math.PI * 0.42, Math.PI * 0.12); g.stroke();
+  g.globalAlpha = 0.3; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y, rx - 9, ry - 9, 0, -Math.PI * 0.3, -Math.PI * 0.05); g.stroke();
+  g.restore();
 }
 function eye(g, x, y, rx, ry, iris, near) {
   ell(g, x, y, rx, ry); g.fillStyle = '#f6f1e6'; g.fill();
@@ -76,9 +102,15 @@ function backdrop(g, tc, r) {
   g.fillStyle = rad(g, 150, 90, 190, shadeHex(tc, 0.72), shadeHex(tc, -0.25), 0, 0); g.fillRect(0, 0, HS, HS);
   g.globalAlpha = 0.18; g.strokeStyle = '#fff'; g.lineWidth = 2;
   for (let i = 0; i < 14; i++) { const a = -0.9 + i * 0.13; g.beginPath(); g.moveTo(200, 40); g.lineTo(200 + Math.cos(a + Math.PI) * 300, 40 + Math.sin(a + Math.PI) * 300); g.stroke(); }
+  for (let i = 0; i < 9; i++) { // loose brush washes
+    g.globalAlpha = 0.1 + r() * 0.08; g.strokeStyle = i % 2 ? shadeHex(tc, 0.5) : shadeHex(tc, -0.35); g.lineWidth = 18 + r() * 26;
+    const y0 = r() * HS; g.beginPath(); g.moveTo(-20, y0); g.bezierCurveTo(80, y0 - 40 + r() * 80, 170, y0 - 40 + r() * 80, HS + 20, y0 + (r() - 0.5) * 60); g.stroke();
+  }
   g.globalAlpha = 1;
 }
 function finish(g, tc) {
+  grain(g, HS, HS, 0.85);
+  g.strokeStyle = 'rgba(42,28,30,.55)'; g.lineWidth = 3; g.strokeRect(5, 5, HS - 10, HS - 10);
   const v = g.createRadialGradient(128, 120, 90, 128, 128, 190); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(30,18,12,.45)');
   g.fillStyle = v; g.fillRect(0, 0, HS, HS);
 }
@@ -117,10 +149,10 @@ function costume(g, armor, tc, r, neckFill) {
 }
 
 // ---- Beasts --------------------------------------------------------------------------------
-function beastHead(g, race, armor, tc, r) {
+function beastHead(g, race, armor, tc, r, o = {}) {
   if (race === 'bunny') {
     const fur1 = '#a48767', fur2 = '#c2a786', dark = '#6a523e', belly = '#efe4d2';
-    costume(g, armor, tc, r, lin(g, 0, 170, 0, 256, [fur2, fur1]));
+    if (!o.noCostume) costume(g, armor, tc, r, lin(g, 0, 170, 0, 256, [fur2, fur1]));
     const ears = () => {
       for (const [x, y, rot, s] of [[92, 52, -0.32, 0.9], [146, 40, 0.14, 1]]) {
         ell(g, x, y, 20 * s, 60 * s, rot); fillInk(g, lin(g, x - 20, y, x + 20, y, [fur1, fur2, fur1]), 4);
@@ -131,31 +163,35 @@ function beastHead(g, race, armor, tc, r) {
     };
     ears();
     ell(g, 128, 140, 68, 60); fillInk(g, rad(g, 128, 140, 68, fur2, fur1), 4.5);
-    fur(g, 128, 140, 66, 58, [dark, fur1, belly, fur2], 260, 10, r, 0.5);
+    fur(g, 128, 140, 66, 58, [dark, fur1, belly, fur2], 380, 10, r, 0.5); rim(g, 128, 140, 68, 60);
     hatchSide(g, 128, 140, 68, 60, r);
     ell(g, 104, 174, 34, 24); g.fillStyle = belly; g.fill(); ell(g, 160, 170, 42, 28); g.fillStyle = belly; g.fill();
     fur(g, 160, 170, 40, 26, ['#d8ccb6', '#fff'], 60, 7, r, 0.5);
+    if (!o.back) {
     ell(g, 172, 156, 24, 18); g.fillStyle = shadeHex('#efe4d2', -0.02); g.fill();
     g.beginPath(); g.moveTo(180, 146); g.quadraticCurveTo(190, 144, 192, 150); g.quadraticCurveTo(186, 158, 182, 158); g.quadraticCurveTo(178, 152, 180, 146); fillInk(g, '#d97e8c', 2);
     g.strokeStyle = INK2; g.lineWidth = 2.2; g.beginPath(); g.moveTo(184, 158); g.lineTo(184, 166); g.quadraticCurveTo(180, 172, 172, 170); g.moveTo(184, 166); g.quadraticCurveTo(190, 172, 196, 168); g.stroke();
     beadEye(g, 150, 124, 13, 15, '#6a4028'); beadEye(g, 98, 122, 8, 12, '#6a4028');
     g.strokeStyle = 'rgba(255,250,240,.9)'; g.lineWidth = 1.2;
     for (const [a, l] of [[-0.25, 60], [-0.05, 64], [0.15, 58], [3.3, 40], [3.5, 36]]) { g.beginPath(); g.moveTo(176, 160); g.quadraticCurveTo(176 + Math.cos(a) * l * 0.5, 160 + Math.sin(a) * l * 0.5 - 4, 176 + Math.cos(a) * l, 160 + Math.sin(a) * l); g.stroke(); }
+    }
     return { cx: 124, cy: 122, r: 62, top: 84, ears: () => ears() };
   }
   if (race === 'armadillo') {
     const skin = '#c9a682', skin2 = '#e2c7a2', shell = '#8a7357', band = '#a48c6a';
     // banded shell rising behind the shoulders
-    for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(128, 236 - i * 8, 140 - i * 8, 46, 0, Math.PI, Math.PI * 2); fillInk(g, lin(g, 0, 190, 0, 240, [shadeHex(i % 2 ? band : shell, 0.25), i % 2 ? band : shell]), 3.5); }
-    costume(g, armor, tc, r, lin(g, 0, 170, 0, 256, [skin2, skin]));
+    if (!o.noCostume) for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(128, 236 - i * 8, 140 - i * 8, 46, 0, Math.PI, Math.PI * 2); fillInk(g, lin(g, 0, 190, 0, 240, [shadeHex(i % 2 ? band : shell, 0.25), i % 2 ? band : shell]), 3.5); }
+    if (!o.noCostume) costume(g, armor, tc, r, lin(g, 0, 170, 0, 256, [skin2, skin]));
     ell(g, 82, 100, 15, 22, -0.4); fillInk(g, skin, 3.5); ell(g, 84, 102, 8, 14, -0.4); g.fillStyle = '#9a7656'; g.fill();
-    ell(g, 108, 142, 58, 52); fillInk(g, rad(g, 108, 142, 58, skin2, skin), 4.5);
+    ell(g, 108, 142, 58, 52); fillInk(g, rad(g, 108, 142, 58, skin2, skin), 4.5); rim(g, 108, 142, 58, 52);
+    if (!o.back) {
     g.beginPath(); g.moveTo(138, 116); g.bezierCurveTo(176, 126, 206, 146, 216, 160); g.quadraticCurveTo(220, 172, 208, 178); g.bezierCurveTo(190, 184, 162, 186, 140, 184); g.closePath();
     fillInk(g, lin(g, 140, 120, 216, 180, [skin2, skin, shadeHex(skin, -0.15)]), 4.5);
     ell(g, 212, 166, 8, 10, -0.3); fillInk(g, '#4a362a', 2.5); ell(g, 214, 163, 2.5, 3); g.fillStyle = '#1e1410'; g.fill();
     g.strokeStyle = INK2; g.lineWidth = 2.2; g.beginPath(); g.moveTo(150, 178); g.quadraticCurveTo(178, 182, 202, 176); g.stroke();
     for (let i = 0; i < 5; i++) { g.globalAlpha = 0.4; g.lineWidth = 1.2; g.beginPath(); g.moveTo(150 + i * 12, 132 + i * 4); g.quadraticCurveTo(154 + i * 12, 138 + i * 4, 150 + i * 12, 146 + i * 5); g.stroke(); }
     g.globalAlpha = 1;
+    }
     // armoured head shield with scutes
     g.beginPath(); g.moveTo(58, 128); g.bezierCurveTo(60, 80, 150, 66, 176, 120); g.quadraticCurveTo(140, 116, 112, 124); g.quadraticCurveTo(84, 130, 58, 128); g.closePath();
     fillInk(g, lin(g, 60, 70, 140, 130, [shadeHex(shell, 0.35), shell, shadeHex(shell, -0.25)]), 4.5);
@@ -164,22 +200,25 @@ function beastHead(g, race, armor, tc, r) {
     g.restore(); g.globalAlpha = 1;
     for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(90,60,40,.25)'; ell(g, 60 + r() * 140, 120 + r() * 70, 1.2, 1.2); g.fill(); }
     hatchSide(g, 108, 142, 58, 52, r);
+    if (!o.back) {
     beadEye(g, 142, 136, 7, 7, '#3a2a20');
     g.strokeStyle = INK2; g.lineWidth = 1.5; g.beginPath(); g.arc(142, 136, 11, Math.PI * 1.1, Math.PI * 1.8); g.stroke();
+    }
     return { cx: 112, cy: 110, r: 56, top: 78 };
   }
   // rooster
   const hack = '#e0a048', hack2 = '#b8581e', body = '#a8552a', comb = '#d8262c';
   for (let i = 0; i < 46; i++) { // flowing neck hackles
     const a = Math.PI * (0.05 + 0.9 * (i / 45)), bx = 128 + Math.cos(a) * 50, by = 130 + Math.sin(a) * 30;
-    const tx = 128 + Math.cos(a) * (95 + r() * 30), ty = 190 + Math.sin(a) * 50 + r() * 30, w = 9 + r() * 5;
+    const sm = o.noCostume ? 0.55 : 1; // as a sprite the hackles are a collar, not a mane
+    const tx = 128 + Math.cos(a) * (50 + (45 + r() * 30) * sm), ty = 130 + (60 + Math.sin(a) * 50 + r() * 30) * sm, w = 9 + r() * 5;
     g.beginPath(); g.moveTo(bx - w, by); g.quadraticCurveTo((bx + tx) / 2 - w, (by + ty) / 2, tx, ty); g.quadraticCurveTo((bx + tx) / 2 + w, (by + ty) / 2, bx + w, by); g.closePath();
     fillInk(g, lin(g, bx, by, tx, ty, [hack, i % 3 ? hack2 : '#8e3a14']), 1.6);
     g.strokeStyle = 'rgba(255,230,160,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo((bx + tx) / 2, (by + ty) / 2, tx, ty); g.stroke();
   }
-  costume(g, armor, tc, r, null);
+  if (!o.noCostume) costume(g, armor, tc, r, null);
   ell(g, 126, 118, 48, 50); fillInk(g, rad(g, 126, 118, 48, '#f0b85a', '#c06a22'), 4.5);
-  fur(g, 126, 118, 46, 48, ['#8e3a14', '#ffd27a', body], 170, 9, r, 0.5);
+  fur(g, 126, 118, 46, 48, ['#8e3a14', '#ffd27a', body], 260, 9, r, 0.5); rim(g, 126, 118, 48, 50);
   hatchSide(g, 126, 118, 48, 50, r);
   // comb
   g.beginPath(); g.moveTo(96, 88);
@@ -189,6 +228,7 @@ function beastHead(g, race, armor, tc, r) {
   fillInk(g, lin(g, 100, 34, 130, 92, ['#ff6a4a', comb, '#8a1414']), 4);
   g.strokeStyle = 'rgba(255,200,180,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(104, 66); g.quadraticCurveTo(124, 50, 146, 58); g.stroke();
   // bare red face, eye, ear lobe
+    if (!o.back) {
   g.beginPath(); g.ellipse(150, 114, 24, 20, 0.2, 0, Math.PI * 2); g.fillStyle = rad(g, 150, 114, 24, '#ff6a50', '#c8302a'); g.fill();
   beadEye(g, 152, 108, 8.5, 9, '#f0a020');
   ell(g, 124, 132, 10, 8); fillInk(g, '#f4efe6', 2);
@@ -198,6 +238,7 @@ function beastHead(g, race, armor, tc, r) {
   ell(g, 178, 110, 2, 1.5); g.fillStyle = INK2; g.fill();
   // wattles
   for (const [x, y, rx, ry] of [[150, 152, 11, 20], [166, 148, 13, 24]]) { ell(g, x, y, rx, ry); fillInk(g, rad(g, x, y, ry, '#ff5a44', '#a81c1c'), 3.5); }
+    }
   return { cx: 126, cy: 104, r: 48, top: 76 };
 }
 
@@ -207,10 +248,10 @@ const FOLK2 = {
   armadillo: { skin: '#c4946a', hair: '#3b2b22', hairD: '#1e1612', iris: '#5a3a1a' },
   chicken: { skin: '#e9c7a0', hair: '#d0342a', hairD: '#7a1414', iris: '#d89a18' },
 };
-function folkHead(g, race, armor, tc, r) {
+function folkHead(g, race, armor, tc, r, o = {}) {
   const F = FOLK2[race], skinD = shadeHex(F.skin, -0.22);
-  costume(g, armor, tc, r, lin(g, 104, 0, 152, 0, [skinD, F.skin, shadeHex(F.skin, -0.1)]));
-  if (race === 'armadillo') for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+  if (!o.noCostume) costume(g, armor, tc, r, lin(g, 104, 0, 152, 0, [skinD, F.skin, shadeHex(F.skin, -0.1)]));
+  if (race === 'armadillo' && !o.noCostume) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
     g.beginPath(); g.ellipse(128 + sx * (70 + i * 12), 214 + i * 10, 36 - i * 4, 20, sx * 0.4, Math.PI, Math.PI * 2); fillInk(g, lin(g, 0, 194, 0, 230, ['#b29a78', '#7d6a52']), 3);
   }
   // back hair
@@ -220,12 +261,22 @@ function folkHead(g, race, armor, tc, r) {
   // face
   g.beginPath(); g.moveTo(82, 104); g.bezierCurveTo(84, 62, 168, 58, 176, 108); g.bezierCurveTo(182, 140, 172, 172, 142, 188); g.bezierCurveTo(124, 196, 100, 184, 88, 162); g.bezierCurveTo(80, 146, 80, 124, 82, 104); g.closePath();
   fillInk(g, rad(g, 140, 120, 80, shadeHex(F.skin, 0.18), skinD, -0.1, -0.3), 4.5);
+  if (!o.back) { // soft shadow under the brow and along the far cheek, then the lit edge
+    g.save(); g.globalAlpha = 0.16; g.fillStyle = '#7a3a2a'; ell(g, 100, 140, 18, 40); g.fill(); ell(g, 140, 118, 34, 6); g.fill(); g.restore();
+    rim(g, 132, 128, 50, 62);
+  }
+  if (o.back) { // back of the head: hair covers the face
+    g.beginPath(); g.ellipse(126, 120, 56, 70, 0, 0, Math.PI * 2); fillInk(g, rad(g, 120, 100, 70, F.hair, F.hairD), 4.5);
+    fur(g, 126, 120, 54, 66, [F.hairD, shadeHex(F.hair, 0.3)], 120, 16, r, 0.45);
+  }
+    if (!o.back) {
   ell(g, 160, 150, 14, 9); g.fillStyle = 'rgba(220,90,90,.18)'; g.fill();
   eye(g, 150, 126, 12, 7.5, F.iris, true); eye(g, 106, 124, 9, 6.5, F.iris, false);
   g.strokeStyle = F.hairD; g.lineWidth = 4; g.beginPath(); g.moveTo(138, 110); g.quadraticCurveTo(152, 104, 166, 110); g.moveTo(96, 110); g.quadraticCurveTo(106, 106, 116, 110); g.stroke();
   g.strokeStyle = INK2; g.lineWidth = 2.5; g.beginPath(); g.moveTo(160, 126); g.quadraticCurveTo(174, 146, 166, 154); g.quadraticCurveTo(160, 156, 156, 152); g.stroke();
   g.beginPath(); g.moveTo(138, 168); g.quadraticCurveTo(150, 172, 162, 166); g.stroke();
   g.strokeStyle = 'rgba(160,70,60,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(142, 173); g.quadraticCurveTo(150, 176, 158, 172); g.stroke();
+    }
   // front hair / race traits
   let ears = null;
   if (race === 'bunny') {

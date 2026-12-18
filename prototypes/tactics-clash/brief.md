@@ -24,6 +24,7 @@ After play: the beast is my favorite art style
 After play: now make 5 maps
 After play: ahve each portiot of the unit next on the status card during combat
 After play: can you make it a more clsoe up like a head shot but make it look very detailed even another art style to show more detail
+After play: can we get a more indepth hadn drawn aret style for the modles  and portiats ? also make all maps. are we able to amke it so maps randomy generate but have a set rule system based on them ie mtn will always have vertiacal and look cold, dessert will be mostly flat but the exect layout is random?
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -38,7 +39,7 @@ After play: can you make it a more clsoe up like a head shot but make it look ve
 **Intent:** needs 2 players (you said) · needs 3 players for free-for-all (you said)
 
 ## Look and references
-- Look: hand-drawn feel with ink outlines — cel-shaded 3D (flat painted bands, matte, no shine), thick dark outlines on every figure, inked tile edges and rock hatching, paper-grain parchment backdrop; FFT-style parchment buttons and navy panels with gold borders, serif headings. Two unit looks, switched by each player (title screen and team builder): **Folk** — humans and humanoid races with human anatomy (face, hair, hands, tapered limbs, layered armour: plate with tabard and greaves, leather with sash and cloak, tunic and scarf, long robes); bunny-folk have long rabbit ears, armadillo-folk are stocky with shell plates on back and shoulders, chicken-folk have a feathered crest, feathered mantle and talon boots. **Beasts** — realistic non-humanoid animals: a wild rabbit, a banded armadillo and a rooster, with fur tones, shell ridges, layered feathers, toes and claws, wearing job headgear and barding, weapon strapped on. Every figure drawn, no emoji, no plain circles.
+- Look: hand-drawn tactics style. Units are **hand-painted sprites** (front and back, 3/4 view, ink outlines, painted fur/feathers/cloth, paper grain) standing on a cel-shaded, ink-outlined 3D board, the way classic tactics games put 2D characters on 3D maps; the earlier 3D models stay as a Models: 3D option. Two unit looks, switched by each player: **Beasts** (realistic rabbit, armadillo and rooster in job headgear and barding, weapon strapped on; the favourite) and **Folk** (humans and humanoid races). Portraits are painted headshots with cross-hatched shadows, rim light, brush-wash backdrops and paper grain. Parchment backdrop, FFT-style parchment buttons and navy panels with gold borders, serif headings. Every figure drawn, no emoji, no plain circles.
 - References: Final Fantasy Tactics (grid, CT, jobs, facing), Clash-style mobile 3D (glossy chunky look), Pokémon VGC (open team sheet, then pick).
 - View: 3D · Camera: isometric angle, rotate in 90° snaps, zoom *(inferred (strong))*
 
@@ -67,6 +68,8 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - [x] Frostpeak Fortress 10x10 (1v1), Frostpeak Crossing 13x13 (1v1v1): towers h3, ledges h1, frozen lake (2× knockback), thin ice (cracks heavy units)
 - [x] Painted headshot portraits (a second, illustrated art style: painted fur/feathers/skin, detailed eyes, ink lines, job headgear, armour at the shoulders, team backdrop) on the battle status cards, the hover card, the turn order and every roster list
 - [x] Reach shown, damage preview, undo move before acting, goal always on screen
+- [x] Random maps with biome rules (default): a new seeded layout every match, mirrored for fairness and checked so every spawn reaches every other at Jump 1; mountains always steep and cold (cliffs up to 4), desert mostly flat with a few mesas and quicksand, volcano with lava rivers and basalt ledges, forest ruins with tree clusters, walls and moss, swamp with deep channels and bog fords; Classic hand-made layouts still selectable; 'New map' after a match
+- [x] Hand-painted sprite models (front and back views) with a Models: Painted / 3D switch
 - [x] 5 maps, any map in any mode: Frostpeak (snow, thin ice, frozen lake), Ashveil Caldera (lava burns, basalt island), Mosswall Ruins (trees and ruin walls block, moss heals), Sunscar Dunes (quicksand Slows, dunes and mesas), Saltmarsh Delta (deep channels block, bog costs double move, mud banks)
 - [x] Two unit looks, Folk and Beasts, switchable by each player
 - [x] Modes: 1v1, 1v1v1 free-for-all, and Warfront 6v6 on the 13x13 Frostpeak Warfront
@@ -82,6 +85,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - 1v1v1 mode · in the slice
 - 6v6 Warfront mode · in the slice
 - 5 maps with their own terrain rules · in the slice
+- random map generation by biome rules · in the slice
 - matchmaking / ranked ladder · later
 
 ## Keep
@@ -100,7 +104,6 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 ## Out of scope
 - Matchmaking, Elo / ranked ladder, seasons: needs a server
 - Siege mode (hold the centre): add it as a feature
-- hand-drawn 2D sprites (FFT-style, drawn per facing): change it after play
 - Bans phase: add it as a feature
 - Godot port: /setup-engine after you've played it
 
