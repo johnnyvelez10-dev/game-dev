@@ -27,6 +27,8 @@ After play: can you make it a more clsoe up like a head shot but make it look ve
 After play: can we get a more indepth hadn drawn aret style for the modles  and portiats ? also make all maps. are we able to amke it so maps randomy generate but have a set rule system based on them ie mtn will always have vertiacal and look cold, dessert will be mostly flat but the exect layout is random?
 After play: im still not in love with the art desings, give me some options to choose from to find a direction
 After play: stay wiht ink and wash but make the models better it currently looks like someone cut out the parts from amagazine adn gluded them together i want a mroe coherant art like in project triangle stratagy
+After play: give me examples of a b and d
+After play: do both and what tool should i add and or please add the tool so u can
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -92,6 +94,7 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 
 ## Keep
 - ink & wash direction (chosen from five style options) · pins: model_render 1
+- both redrawn beasts (one designed silhouette per animal, gear fitted to it) and a Pixel (HD-2D) model mode beside Painted *(you said: do both)* · pins: model_render 1 default, 2 Pixel
 - the beast is my favorite art style *(you said)* · pins: unit_style 0
 
 ## Avoid

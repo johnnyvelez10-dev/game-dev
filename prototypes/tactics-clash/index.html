@@ -18,6 +18,14 @@
   /* tilt-shift: the far and near edges of the diorama go soft, like a miniature */
   .dof { position: absolute; left: 0; right: 0; pointer-events: none; backdrop-filter: blur(2.2px); -webkit-backdrop-filter: blur(2.2px); display: none; }
   #stage.diorama .dof { display: block; }
+  /* Pixel models: HD-2D lighting - warm light shafts, deeper tilt-shift, vignette */
+  #shafts, #vign { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #stage.hd2d.diorama #shafts, #stage.hd2d.diorama #vign { display: block; }
+  #shafts { mix-blend-mode: screen; background: repeating-linear-gradient(115deg, rgba(255,222,160,0) 0 90px, rgba(255,226,170,.24) 130px 190px, rgba(255,222,160,0) 240px 330px);
+    mask-image: linear-gradient(rgba(0,0,0,1), rgba(0,0,0,.15) 85%); -webkit-mask-image: linear-gradient(rgba(0,0,0,1), rgba(0,0,0,.15) 85%); }
+  #vign { background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 38%, rgba(40,24,10,.6) 100%); }
+  #stage.hd2d #gl { filter: saturate(1.18) contrast(1.08) sepia(.14) brightness(1.03); }
+  #stage.hd2d .dof { backdrop-filter: blur(3.4px); -webkit-backdrop-filter: blur(3.4px); }
   #dofTop { top: 0; height: 200px; mask-image: linear-gradient(#000 0%, transparent 100%); -webkit-mask-image: linear-gradient(#000 0%, transparent 100%); }
   #dofBot { bottom: 0; height: 170px; mask-image: linear-gradient(transparent 0%, #000 100%); -webkit-mask-image: linear-gradient(transparent 0%, #000 100%); }
   #gl, #game { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
@@ -62,7 +70,7 @@
 <body>
 <div id="stage">
   <canvas id="gl"></canvas>
-  <div class="dof" id="dofTop"></div><div class="dof" id="dofBot"></div>
+  <div class="dof" id="dofTop"></div><div class="dof" id="dofBot"></div><div id="shafts"></div><div id="vign"></div>
   <div id="paper"></div>
   <div id="ui"></div>
   <canvas id="game"></canvas>
@@ -75,6 +83,7 @@
 <script src="figures.js"></script>
 <script src="portraits.js"></script>
 <script src="sprites.js"></script>
+<script src="beasts2.js"></script>
 <script src="net.js"></script>
 <script>
 'use strict';
@@ -513,15 +522,16 @@ scenes.title = {
 const title = {};
 function styleButtons() {
   return STYLE_NAMES.map((n, i) => `<button class="btn sm ${unitStyle() === i ? 'on' : ''}" data-a="style" data-v="${i}">${n}</button>`).join('') +
-    `<span class="small" style="margin-left:6px">Models</span>` + ['3D', 'Painted'].map((n, i) => `<button class="btn sm ${(paintedMode() ? 1 : 0) === i ? 'on' : ''}" data-a="models" data-v="${i}">${n}</button>`).join('');
+    `<span class="small" style="margin-left:6px">Models</span>` + ['3D', 'Painted', 'Pixel'].map((n, i) => `<button class="btn sm ${CONFIG.model_render.value === i ? 'on' : ''}" data-a="models" data-v="${i}">${n}</button>`).join('');
 }
 actions.models = v => {
-  CONFIG.model_render.value = Number(v);
+  CONFIG.model_render.value = Number(v); stage.classList.toggle('hd2d', pixelMode());
   try { localStorage.setItem('tclash.models', v); } catch (e) { /* storage blocked */ }
   const o = sceneObj(); if (o.render) o.render(); else go(scene);
 };
-try { const mv = localStorage.getItem('tclash.models'); if (mv === '0' || mv === '1') CONFIG.model_render.value = Number(mv); } catch (e) { /* storage blocked */ }
-if (params.get('models') === '0' || params.get('models') === '1') CONFIG.model_render.value = Number(params.get('models'));
+try { const mv = localStorage.getItem('tclash.models'); if (mv === '0' || mv === '1' || mv === '2') CONFIG.model_render.value = Number(mv); } catch (e) { /* storage blocked */ }
+if (['0', '1', '2'].includes(params.get('models'))) CONFIG.model_render.value = Number(params.get('models'));
+stage.classList.toggle('hd2d', pixelMode());
 actions.style = v => {
   CONFIG.unit_style.value = Number(v); partCache.clear();
   try { localStorage.setItem('tclash.style', v); } catch (e) { /* storage blocked */ }

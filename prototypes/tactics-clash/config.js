@@ -70,7 +70,8 @@ window.CONFIG = {
 
   // --- Presentation ---
   unit_style: { value: 0, min: 0, max: 1, step: 1 },
-  model_render: { value: 1, min: 0, max: 1, step: 1 },    // 1 hand-painted sprites, 0 the 3D models; each player's own view
+  model_render: { value: 1, min: 0, max: 2, step: 1 },    // 1 hand-painted sprites, 2 pixel art (HD-2D), 0 the 3D models; each player's own view
+  pixel_size: { value: 9, min: 4, max: 14, step: 1 },     // Pixel models: sprite pixels per art pixel (bigger = chunkier)
   sprite_width: { value: 1.4, min: 0.8, max: 2, step: 0.05 }, // world width of a painted unit card      // 0 Beasts (realistic animals), 1 Folk (humans and humanoid races); each player's own view
   move_anim: { value: 0.16, min: 0.05, max: 0.5, step: 0.01 },  // seconds per tile
   hit_anim: { value: 0.45, min: 0.1, max: 1.5, step: 0.05 },

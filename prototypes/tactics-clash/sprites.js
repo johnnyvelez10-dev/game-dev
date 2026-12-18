@@ -9,12 +9,17 @@
 
 const SPW = 256, SPH = 320, FOOT = 304; // canvas size and the feet line
 const spriteCache = new Map();
-const paintedMode = () => !window.CONFIG || !CONFIG.model_render || CONFIG.model_render.value === 1;
+const paintedMode = () => !window.CONFIG || !CONFIG.model_render || CONFIG.model_render.value >= 1; // a sprite mode (painted or pixel)
+const pixelMode = () => !!(window.CONFIG && CONFIG.model_render && CONFIG.model_render.value === 2);
 
 /** Cached painted sprite canvas. view: 'front' | 'back'. */
-function unitSprite(entry, team, weaponType, view, style) {
+function unitSprite(entry, team, weaponType, view, style, painted) {
+  const px = !painted && pixelMode() ? CONFIG.pixel_size.value : 0;
+  const pkey = [style, entry.race, entry.job, weaponType, team, view, px].join('|');
+  if (spriteCache.has(pkey)) return spriteCache.get(pkey);
+  if (px) { const p = pixelize(unitSprite(entry, team, weaponType, view, style, true), px); p.pixel = true; spriteCache.set(pkey, p); return p; }
   const key = [style, entry.race, entry.job, weaponType, team, view].join('|');
-  if (spriteCache.has(key)) return spriteCache.get(key);
+  if (spriteCache.has(key + '|0')) return spriteCache.get(key + '|0');
   const c = document.createElement('canvas'); c.width = SPW; c.height = SPH;
   const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
   let h = 7; for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761);
@@ -29,7 +34,7 @@ function unitSprite(entry, team, weaponType, view, style) {
     const rr = () => ((hh = Math.imul(hh ^ (hh >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
     const saved = { ...PAINT }; PAINT.scale = 0.42; PAINT.shadow = shadow; PAINT.color = '#4a3226';
     try {
-      if (style === 0) beastSprite(f, entry.race, J, weaponType, tc, rr, back);
+      if (style === 0) beastSpriteV2(f, entry.race, entry.job, J, weaponType, tc, rr, back);
       else { f.translate(128, FOOT); f.scale(0.9, 0.9); f.translate(-128, -FOOT); folkSprite(f, entry.race, J, weaponType, tc, rr, back); }
     } finally { Object.assign(PAINT, saved); }
     return fig;
@@ -42,8 +47,26 @@ function unitSprite(entry, team, weaponType, view, style) {
   g.fillStyle = 'rgba(30,20,15,.3)'; ell(g, 128, FOOT - 2, 70, 11); g.fill();
   contour(g, mask, 2.6, INK2);
   g.drawImage(fig, 0, 0);
-  spriteCache.set(key, c);
+  spriteCache.set(key + '|0', c);
   return c;
+}
+
+/** HD-2D pixel art from a painted sprite: downsample, snap shading to bands, 1px outline, blocky upscale. */
+function pixelize(src, px) {
+  const w = Math.round(src.width / px), h = Math.round(src.height / px), s = document.createElement('canvas'); s.width = w; s.height = h;
+  const g = s.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), q = d.data, cp = new Uint8ClampedArray(q);
+  for (let i = 0; i < q.length; i += 4) {
+    if (cp[i + 3] < 110) { q[i + 3] = 0; continue; }
+    if (cp[i + 3] < 250 && cp[i] + cp[i + 1] + cp[i + 2] < 160) { q[i + 3] = 0; continue; } // soft ground shadow: dropped, the board draws its own
+    q[i + 3] = 255; for (let k = 0; k < 3; k++) q[i + k] = Math.min(255, Math.round(q[i + k] / 32) * 32 + 8);
+  }
+  const solid = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) solid[i] = q[i * 4 + 3] ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (solid[i]) continue;
+    if ((x > 0 && solid[i - 1]) || (x < w - 1 && solid[i + 1]) || (y > 0 && solid[i - w]) || (y < h - 1 && solid[i + w])) { q[i * 4] = 34; q[i * 4 + 1] = 22; q[i * 4 + 2] = 30; q[i * 4 + 3] = 255; } }
+  g.putImageData(d, 0, 0);
+  const o = document.createElement('canvas'); o.width = src.width; o.height = src.height; const og = o.getContext('2d'); og.imageSmoothingEnabled = false; og.drawImage(s, 0, 0, src.width, src.height);
+  return o;
 }
 
 function mixHex(a, b, t) {
