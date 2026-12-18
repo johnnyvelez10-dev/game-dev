@@ -51,7 +51,18 @@ function shadeHex(hex, f) { // f>0 lighten toward white, f<0 darken toward black
 function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); }
 function rad(g, x, y, r0, c0, c1, ox, oy) { const gr = g.createRadialGradient(x + (ox || -0.3) * r0, y + (oy || -0.35) * r0, r0 * 0.1, x, y, r0 * 1.15); gr.addColorStop(0, c0); gr.addColorStop(1, c1); return gr; }
 function lin(g, x0, y0, x1, y1, stops) { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => gr.addColorStop(i / (stops.length - 1), s)); return gr; }
-function fillInk(g, fill, lw) { g.fillStyle = fill; g.fill(); if (lw !== 0) { g.lineWidth = lw || 4; g.strokeStyle = INK2; g.stroke(); } }
+/**
+ * Paint style switches. PAINT.scale thins inner lines (a sprite gets one heavy outer contour
+ * instead, so its parts stop reading as separate stickers); PAINT.shadow makes every filled
+ * shape cast a soft shadow on what is under it, so gear and limbs sit on the body.
+ */
+const PAINT = { scale: 1, shadow: 0, color: INK2 };
+function fillInk(g, fill, lw) {
+  g.fillStyle = fill;
+  if (PAINT.shadow) { g.save(); g.shadowColor = `rgba(40,22,14,${0.32 * PAINT.shadow})`; g.shadowBlur = 7 * PAINT.shadow; g.shadowOffsetX = 2.5 * PAINT.shadow; g.shadowOffsetY = 4 * PAINT.shadow; g.fill(); g.restore(); }
+  else g.fill();
+  if (lw !== 0) { g.lineWidth = (lw || 4) * PAINT.scale; g.strokeStyle = PAINT.color; g.stroke(); }
+}
 /** Short hair/fur strokes inside an ellipse, flowing outward from a centre. */
 function fur(g, x, y, rx, ry, cols, n, len, r, alpha) {
   g.save(); ell(g, x, y, rx, ry); g.clip();

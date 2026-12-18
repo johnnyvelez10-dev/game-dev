@@ -64,11 +64,11 @@ void main(){ vec3 wn = normalize(uNM*aNor); vec4 w = uModel*vec4(aPos,1.0); w.xy
 const FS = `
 precision mediump float;
 varying vec3 vN; varying vec3 vC; varying vec3 vW;
-uniform vec3 uColor; uniform vec3 uView; uniform float uGloss; uniform float uAlpha; uniform float uFlash; uniform float uEmit; uniform float uInk;
+uniform vec3 uColor; uniform vec3 uView; uniform vec3 uLight; uniform float uGloss; uniform float uAlpha; uniform float uFlash; uniform float uEmit; uniform float uInk;
 void main(){
   if (uInk > 0.5) { gl_FragColor = vec4(uColor, uAlpha); return; }
   vec3 n = normalize(vN); vec3 V = normalize(uView);
-  vec3 L = normalize(V*0.45 + vec3(0.35, 0.85, -0.1));
+  vec3 L = normalize(uLight);
   vec3 base = uColor*vC;
   float d = dot(n, L);
   float band = d > 0.6 ? 1.0 : (d > 0.3 ? 0.9 : (d > 0.0 ? 0.78 : 0.64));
@@ -103,7 +103,7 @@ const R3 = {
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
     this.prog = p; gl.useProgram(p);
     for (const n of ['aPos', 'aNor', 'aCol']) this.loc[n] = gl.getAttribLocation(p, n);
-    for (const n of ['uModel', 'uVP', 'uNM', 'uColor', 'uView', 'uGloss', 'uAlpha', 'uFlash', 'uEmit', 'uInk', 'uOutline']) this.loc[n] = gl.getUniformLocation(p, n);
+    for (const n of ['uModel', 'uVP', 'uNM', 'uColor', 'uView', 'uLight', 'uGloss', 'uAlpha', 'uFlash', 'uEmit', 'uInk', 'uOutline']) this.loc[n] = gl.getUniformLocation(p, n);
     // sprite program
     const sp = gl.createProgram(); gl.attachShader(sp, sh(gl.VERTEX_SHADER, SVS)); gl.attachShader(sp, sh(gl.FRAGMENT_SHADER, SFS)); gl.linkProgram(sp);
     this.sp = sp; this.sl = {};
@@ -151,6 +151,9 @@ const R3 = {
     this.view = [(eye[0] - target[0]) / vl, (eye[1] - target[1]) / vl, (eye[2] - target[2]) / vl];
     this.rect = rect; this.inkW = Math.max(0.026, halfH * 0.0075); // outline thickness follows the zoom
     const gp = this.gl; gp.uniformMatrix4fv(this.loc.uVP, false, this.vp); gp.uniform3fv(this.loc.uView, this.view);
+    // key light from the upper left of the screen, the same side the sprites are painted lit from
+    const Lx = this.view[0] * 0.45 - this.camRight[0] * 0.5, Ly = this.view[1] * 0.45 + 0.9, Lz = this.view[2] * 0.45 - this.camRight[2] * 0.5;
+    gp.uniform3f(this.loc.uLight, Lx, Ly, Lz);
   },
   /** World point → stage px for the current camera. */
   project(p) {

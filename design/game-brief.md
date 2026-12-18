@@ -25,6 +25,8 @@ After play: now make 5 maps
 After play: ahve each portiot of the unit next on the status card during combat
 After play: can you make it a more clsoe up like a head shot but make it look very detailed even another art style to show more detail
 After play: can we get a more indepth hadn drawn aret style for the modles  and portiats ? also make all maps. are we able to amke it so maps randomy generate but have a set rule system based on them ie mtn will always have vertiacal and look cold, dessert will be mostly flat but the exect layout is random?
+After play: im still not in love with the art desings, give me some options to choose from to find a direction
+After play: stay wiht ink and wash but make the models better it currently looks like someone cut out the parts from amagazine adn gluded them together i want a mroe coherant art like in project triangle stratagy
 
 **Pitch:** An FFT-style isometric tactics battle where players build their own 10-unit rosters, see each other's teams, blind-pick who fights, and the better planner wins a fight with no dice.
 
@@ -89,11 +91,13 @@ The opponent is a person. Trouble comes when the lines meet around the third tur
 - matchmaking / ranked ladder · later
 
 ## Keep
+- ink & wash direction (chosen from five style options) · pins: model_render 1
 - the beast is my favorite art style *(you said)* · pins: unit_style 0
 
 ## Avoid
 - round, shiny chibi look
 - toy-like figures: keep them detailed and lifelike
+- collage look (parts that read as cut out and glued on): figures must read as one painted piece
 - snake draft
 - round limit
 - preset roster pool (each player makes their own)

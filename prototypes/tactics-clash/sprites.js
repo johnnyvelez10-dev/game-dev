@@ -19,14 +19,56 @@ function unitSprite(entry, team, weaponType, view, style) {
   const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
   let h = 7; for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761);
   const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
-  const tc = TEAM_COLORS[team], J = JOBS[entry.job], back = view === 'back';
-  // soft ground shadow
-  g.fillStyle = 'rgba(30,20,15,.28)'; ell(g, 128, FOOT - 2, 70, 11); g.fill();
-  if (style === 0) beastSprite(g, entry.race, J, weaponType, tc, r, back);
-  else { g.translate(128, FOOT); g.scale(0.9, 0.9); g.translate(-128, -FOOT); folkSprite(g, entry.race, J, weaponType, tc, r, back); }
-  grain(g, SPW, SPH, 0.6);
+  // team colour muted toward the palette so cloth reads as dyed fabric, not a sticker
+  const tc = mixHex(TEAM_COLORS[team], '#7d6a55', 0.32), J = JOBS[entry.job], back = view === 'back';
+  // paint the figure with fine inner lines and soft contact shadows
+  const paint = (shadow) => { // the same seeded painting, with or without contact shadows
+    const fig = document.createElement('canvas'); fig.width = SPW; fig.height = SPH;
+    const f = fig.getContext('2d'); f.lineJoin = 'round'; f.lineCap = 'round';
+    let hh = 7; for (const ch of key) hh = Math.imul(hh ^ ch.charCodeAt(0), 2654435761);
+    const rr = () => ((hh = Math.imul(hh ^ (hh >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+    const saved = { ...PAINT }; PAINT.scale = 0.42; PAINT.shadow = shadow; PAINT.color = '#4a3226';
+    try {
+      if (style === 0) beastSprite(f, entry.race, J, weaponType, tc, rr, back);
+      else { f.translate(128, FOOT); f.scale(0.9, 0.9); f.translate(-128, -FOOT); folkSprite(f, entry.race, J, weaponType, tc, rr, back); }
+    } finally { Object.assign(PAINT, saved); }
+    return fig;
+  };
+  const mask = paint(0), fig = paint(0.8), f = fig.getContext('2d');
+  f.globalCompositeOperation = 'destination-in'; f.drawImage(mask, 0, 0); f.globalCompositeOperation = 'source-over'; // shadows stay inside the silhouette
+  unifyLight(fig);
+  grain(f, SPW, SPH, 0.45);
+  // ground shadow, one heavy outer contour from the clean silhouette, then the figure
+  g.fillStyle = 'rgba(30,20,15,.3)'; ell(g, 128, FOOT - 2, 70, 11); g.fill();
+  contour(g, mask, 2.6, INK2);
+  g.drawImage(fig, 0, 0);
   spriteCache.set(key, c);
   return c;
+}
+
+function mixHex(a, b, t) {
+  const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), m = (s) => Math.round(((A >> s) & 255) * (1 - t) + ((B >> s) & 255) * t);
+  return '#' + [m(16), m(8), m(0)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+/** A single silhouette outline around everything painted on `src`, thickness px. */
+function contour(g, src, px, color) {
+  const t = document.createElement('canvas'); t.width = src.width; t.height = src.height; const tg = t.getContext('2d');
+  tg.drawImage(src, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = color; tg.fillRect(0, 0, t.width, t.height);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; g.drawImage(t, Math.cos(a) * px, Math.sin(a) * px); }
+}
+/** One light over the whole figure: warm from the upper left, cool shade to the lower right. */
+function unifyLight(fig) {
+  const W2 = fig.width, H2 = fig.height, f = fig.getContext('2d'), d = f.getImageData(0, 0, W2, H2), p = d.data;
+  // light falls from the upper left across the whole figure: warm and bright there, cool and dim lower right
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    const i = (y * W2 + x) * 4; if (!p[i + 3]) continue;
+    const t = Math.max(0, Math.min(1, (x / W2) * 0.45 + (y / H2) * 0.75 - 0.15));
+    const k = 1.08 - t * 0.38, warm = (1 - t) * 10;
+    p[i] = Math.min(255, p[i] * k + warm); p[i + 1] = Math.min(255, p[i + 1] * k + warm * 0.6); p[i + 2] = Math.min(255, p[i + 2] * (k + t * 0.12));
+    // gentle palette harmony: pull saturation in a little
+    const L = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i] = p[i] * 0.9 + L * 0.1; p[i + 1] = p[i + 1] * 0.9 + L * 0.1; p[i + 2] = p[i + 2] * 0.9 + L * 0.1;
+  }
+  f.putImageData(d, 0, 0);
 }
 
 /** Paint a head (from the portrait painter) at (cx, cy) scaled by s, with its job headgear. */
