@@ -142,6 +142,16 @@ function weapon2D(g, type, x, y, ang, s) {
       rect(-2.5, -70, 5, 84, gold);
       for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(0, -72); g.quadraticCurveTo(sx * 16, -80, sx * 12, -92); g.quadraticCurveTo(sx * 6, -84, 0, -80); fillInk(g, gold, 1.5); }
       ell(g, 0, -82, 8, 10); fillInk(g, rad(g, 0, -82, 10, '#ffd0d8', '#c0183a'), 2.5); break;
+    case 'katana': // slim curved blade, round guard, wrapped grip
+      g.beginPath(); g.moveTo(-4, -12); g.quadraticCurveTo(-2, -80, 10, -124); g.quadraticCurveTo(8, -86, 5, -12); g.closePath(); fillInk(g, steel, 2.5);
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(3, -16); g.quadraticCurveTo(4, -80, 9, -116); g.stroke();
+      ell(g, 0, -12, 12, 4); fillInk(g, gold, 2); rect(-3.5, -9, 7, 30, '#2a2026');
+      for (let k = 0; k < 4; k++) { g.strokeStyle = '#e8e0d0'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-3.5, -6 + k * 7); g.lineTo(3.5, -2 + k * 7); g.stroke(); } break;
+    case 'gun': // long brass-banded musket
+      rect(-3, -150, 6, 120, lin(g, -3, 0, 3, 0, ['#3a3a40', '#9aa3ad', '#3a3a40']));
+      for (const yy of [-140, -100, -60]) rect(-4.5, yy, 9, 5, gold);
+      g.beginPath(); g.moveTo(-5, -32); g.lineTo(5, -32); g.lineTo(9, 30); g.quadraticCurveTo(0, 40, -9, 30); g.closePath(); fillInk(g, wood, 2.5);
+      rect(4, -30, 8, 8, '#3a3a40'); break;
     case 'fan':
       g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 56, Math.PI * 1.15, Math.PI * 1.85); g.closePath(); fillInk(g, lin(g, 0, -56, 0, 0, ['#ffe0ee', '#ff8ab3', '#d0507e']), 3);
       g.strokeStyle = 'rgba(42,28,30,.7)'; g.lineWidth = 1.2;
@@ -242,7 +252,7 @@ function beastSprite(g, race, J, wt, tc, r, back) {
 // ---- Folk ------------------------------------------------------------------------------------
 function folkSprite(g, race, J, wt, tc, r, back) {
   const F = FOLK2[race], skin = F.skin, skinD = shadeHex(skin, -0.22), a = J.armor;
-  const bulk = race === 'armadillo' ? 1.14 : race === 'bunny' ? 0.94 : 1;
+  const bulk = race === 'armadillo' ? 1.14 : race === 'badger' ? 1.1 : race === 'bunny' ? 0.94 : 1;
   const trouser = a === 'heavy' ? '#4b4a52' : a === 'medium' ? '#5b4a36' : a === 'light' ? '#2f2a3a' : '#3a3346';
   const X = v => 128 + (v - 128) * bulk;
   // cloak behind (medium), weapon behind when seen from the back

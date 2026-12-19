@@ -32,8 +32,8 @@ function makeCode() {
  * Host a room. h: { maxSeats, onOpen(code), onJoin(seat), onLeave(seat), onMsg(seat, msg), onError(text) }.
  * Returns { send(seat, msg), broadcast(msg), close() }.
  */
-function createHost(kind, h) {
-  const code = makeCode(), links = {}; // seat → send fn
+function createHost(kind, h, fixedCode) {
+  const code = fixedCode || makeCode(), links = {}; // seat → send fn
   const freeSeat = () => { for (let s = 1; s < h.maxSeats; s++) if (!links[s]) return s; return -1; };
   const api = {
     code,
@@ -46,7 +46,7 @@ function createHost(kind, h) {
     ch.onmessage = e => {
       const m = e.data;
       if (m.type === 'join') {
-        const seat = freeSeat();
+        const seat = api.locked ? -1 : freeSeat();
         if (seat < 0) { ch.postMessage({ to: m.cid, type: 'full' }); return; }
         cids[seat] = m.cid; links[seat] = msg => ch.postMessage({ to: m.cid, type: 'data', data: msg });
         ch.postMessage({ to: m.cid, type: 'welcome', seat }); h.onJoin(seat);
@@ -61,10 +61,10 @@ function createHost(kind, h) {
     const peer = new Peer(ROOM_PREFIX + code);
     api.close = () => peer.destroy();
     peer.on('open', () => h.onOpen(code));
-    peer.on('error', e => h.onError(String(e.type || e.message || e)));
+    peer.on('error', e => h.onError(String(e.type || e.message || e), e.type));
     peer.on('connection', conn => {
       conn.on('open', () => {
-        const seat = freeSeat();
+        const seat = api.locked ? -1 : freeSeat();
         if (seat < 0) { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 300); return; }
         links[seat] = msg => conn.send({ type: 'data', data: msg });
         conn.send({ type: 'welcome', seat }); h.onJoin(seat);
@@ -115,5 +115,50 @@ function createClient(kind, code, h) {
       conn.on('close', () => h.onClose());
     });
   }).catch(e => h.onError(e.message));
+  return api;
+}
+
+/**
+ * Find an opponent with no server of our own (Quick Play and Ranked). Rooms with fixed names
+ * <queue>-0, -1, ... are tried in order: join the first one with a player waiting, or open the
+ * first empty one and wait there. A room in a match answers 'full', so seekers move on.
+ * h: { onStatus(text), onHost(link, code), onClient(link, seat), onMsg..., hostHooks, clientHooks }.
+ * Returns { cancel() }.
+ */
+function findMatch(kind, queue, h) {
+  const SLOTS = 12; let done = false, cur = null, slot = 0;
+  const api = { cancel() { done = true; if (cur) cur.close(); } };
+  const code = i => `MM-${queue.toUpperCase()}-${i}`;
+  const host = i => {
+    h.onStatus(`Waiting in room ${i + 1} for an opponent…`);
+    cur = createHost(kind, Object.assign({}, h.hostHooks, {
+      onOpen() {},
+      onError(text, type) {
+        if (done) return;
+        if (type === 'unavailable-id') { cur.close(); cur = null; tryJoin(i); } // someone opened it first: join them
+        else h.hostHooks.onError(text);
+      },
+    }), code(i));
+    h.onHost(cur, code(i));
+  };
+  const tryJoin = i => {
+    if (done) return;
+    if (i >= SLOTS) { h.onStatus('Every room is busy. Trying again…'); setTimeout(() => tryJoin(0), 3000); return; }
+    h.onStatus(`Looking for an opponent (room ${i + 1})…`);
+    let settled = false;
+    const settle = fn => { if (settled || done) return; settled = true; clearTimeout(t); fn(); };
+    const t = setTimeout(() => settle(() => { c.close(); host(i); }), kind === 'tabs' ? 700 : 6000);
+    const c = createClient(kind, code(i), Object.assign({}, h.clientHooks, {
+      onWelcome(seat) { settle(() => { cur = c; h.onClient(c, seat); h.clientHooks.onWelcome(seat); }); },
+      onClose() { if (cur === c) h.clientHooks.onClose(); },
+      onMsg(m) { if (cur === c) h.clientHooks.onMsg(m); },
+      onError(text) {
+        if (settled) { if (cur === c) h.clientHooks.onError(text); return; }
+        if (/full/i.test(text)) settle(() => { c.close(); tryJoin(i + 1); });
+        else settle(() => { c.close(); host(i); }); // nobody there: wait in this room
+      },
+    }));
+  };
+  tryJoin(slot);
   return api;
 }

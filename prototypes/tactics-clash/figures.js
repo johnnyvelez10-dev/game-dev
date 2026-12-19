@@ -19,7 +19,10 @@ const ARMOR_TONES = { heavy: '#aab2bb', medium: '#6e5236', light: null, robe: nu
 /** Apply a matrix to authored parts: [{...m}] → out. */
 function placeParts(out, parts, mat) { for (const p of parts) out.push({ ...p, m: M4.mul(mat, p.m) }); }
 
+/** The 3D models predate Owl and Badger: they stand in as the nearest body (bird, burly shell). */
+const RACE_3D = { owl: 'chicken', badger: 'armadillo' };
 function figureParts(race, job, weaponType, team) {
+  race = RACE_3D[race] || race;
   if (unitStyle() === 1) return folkParts(race, job, weaponType, team);
   const out = []; placeParts(out, beastParts(race, job, weaponType, team), M4.S(1.2, 1.2, 1.2)); // beasts a little larger to read on the board
   return out;

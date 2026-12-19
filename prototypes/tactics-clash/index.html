@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <!-- Question: Does reading the enemy roster and blind-picking a counter make the fight feel like your win? -->
-<!-- Date: 2026-12-10 -->
+<!-- Date: 2026-12-18 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -82,9 +82,12 @@
 <script src="gl.js"></script>
 <script src="figures.js"></script>
 <script src="portraits.js"></script>
+<script src="portraits2.js"></script>
 <script src="sprites.js"></script>
 <script src="beasts2.js"></script>
 <script src="net.js"></script>
+<script src="account.js"></script>
+<script src="menus.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -100,7 +103,7 @@ const CONTROLS = ['Mouse: pick units, tiles and targets', '1 Move · 2 Attack ·
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap';
 let seed;
-function rng() { // mulberry32; combat never calls it (deterministic rules), kept for the checks
+function rng() { // mulberry32 for the checks; combat rolls its crits on the battle's own seed (rules.js)
   seed = (seed + 0x6D2B79F5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -222,22 +225,31 @@ const mySeats = () => match ? [...Array(match.seats).keys()].filter(isMine) : []
 function toHost(msg) { if (NET.kind === 'client') NET.link.send(msg); else hostHandle(msg.seat ?? NET.seat, msg); }
 function deliver(msg) { if (NET.kind === 'host') NET.link.broadcast(msg); clientHandle(msg); }
 
-/** Start a match from the host (or hotseat): everybody goes to the team builder. */
 let mapChoice = 'frostpeak', layoutMode = 'random';
 /** A fresh map seed: random layout each match; sent to every player so all build the same map. */
 function newSeed() { return params.get('mapseed') ? Number(params.get('mapseed')) : 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999999); }
-function pickMap(mode) {
-  if (layoutMode !== 'random') return { mapId: mapFor(mapChoice, mode), gen: null };
-  const gen = { choice: mapChoice, mode, seed: newSeed() };
+function pickMap(mode, choice) {
+  choice = choice || mapChoice;
+  if (layoutMode !== 'random') return { mapId: mapFor(choice, mode), gen: null };
+  const gen = { choice, mode, seed: newSeed() };
   return { mapId: registerGenerated(gen.choice, gen.mode, gen.seed), gen };
 }
-function hostStart(mode, teamSize) {
-  const m = MODES[mode], { mapId, gen } = pickMap(mode);
-  HOST = { mode, seats: m.seats, teamSize, mapId, gen, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0 };
-  deliver({ t: 'start', mode, seats: m.seats, teamSize, mapId, gen, cfg: HOST.cfg });
+/** Units each player brings: set by the map (4v4 or 6v6); three-player games use their own size. */
+const modeSize = mode => mode === 'ffa' ? tune.team_size_ffa : mode === 'war' ? tune.team_size_war : tune.team_size;
+/** Ratings and names the other players sent when they joined (for ranked and the reveal). */
+let PEERS = { elos: [], names: [] };
+/** Start a match from the host (or hotseat). opts: { players, choice, ranked, queue }. */
+function hostStart(opts = {}) {
+  const choice = opts.choice || mapChoice, mode = modeForMap(choice, opts.players || 2), m = MODES[mode];
+  const { mapId, gen } = pickMap(mode, choice);
+  PEERS.elos[0] = ACCT.elo; PEERS.names[0] = ACCT.name;
+  HOST = { mode, seats: m.seats, teamSize: modeSize(mode), mapId, gen, cfg: cfgValues(), rosters: [], picks: [], deploys: [], seq: 0,
+    ranked: !!opts.ranked, queue: opts.queue || null, choice, players: opts.players || 2 };
+  deliver({ t: 'start', mode, seats: m.seats, teamSize: HOST.teamSize, mapId, gen, cfg: HOST.cfg, ranked: HOST.ranked, queue: HOST.queue,
+    elos: PEERS.elos.slice(), names: PEERS.names.slice() });
 }
 function mapButtons() {
-  return `<div class="row" style="flex-wrap:wrap;gap:4px">${MAP_CHOICES.map(c => `<button class="btn sm ${mapChoice === c.id ? 'on' : ''}" data-a="map" data-v="${c.id}">${c.name}</button>`).join('')}</div>
+  return `<div class="row" style="flex-wrap:wrap;gap:4px">${MAP_CHOICES.map(c => `<button class="btn sm ${mapChoice === c.id ? 'on' : ''}" data-a="map" data-v="${c.id}">${c.name} <span style="font-size:11px">${c.size}v${c.size}</span></button>`).join('')}</div>
     <div class="row" style="gap:4px;margin-top:4px"><span class="tiny">Layout</span>
       <button class="btn sm ${layoutMode === 'random' ? 'on' : ''}" data-a="layout" data-v="random">Random (biome rules)</button>
       <button class="btn sm ${layoutMode === 'classic' ? 'on' : ''}" data-a="layout" data-v="classic">Classic</button></div>
@@ -249,25 +261,30 @@ const BIOME_RULE = { frost: 'New layout each match: always steep and cold, cliff
 actions.layout = v => { layoutMode = v; const o = sceneObj(); if (o.render) o.render(); else go(scene); };
 actions.map = v => { mapChoice = v; const o = sceneObj(); if (o.render) o.render(); else go(scene); };
 function allIn(arr) { for (let i = 0; i < HOST.seats; i++) if (!arr[i]) return false; return true; }
+/** Check a party someone sent: known races, jobs the race may take, gear the job may wear. */
 function sanitizeRoster(r) {
   const out = [];
-  for (let i = 0; i < 10; i++) {
-    const e = (r && r[i]) || defaultRoster(0)[i];
-    const race = RACES[e.race] ? e.race : 'chicken';
-    let job = JOBS[e.job] ? e.job : 'knight'; if (!jobAllowed(race, job)) job = JOB_IDS.find(j => jobAllowed(race, j));
-    const n = v => (v === 0 || v === 1 || v === 2 ? v : 0);
-    out.push({ name: String(e.name || 'Unit').slice(0, 12), race, job, weapon: n(e.weapon), clothes: n(e.clothes), acc: n(e.acc) });
+  for (const e of (Array.isArray(r) ? r : []).slice(0, 10)) {
+    if (!e || !RACES[e.race] || !jobAllowed(e.race, e.job)) continue;
+    const eq = {}; for (const s of SLOTS) { const id = e.eq && e.eq[s]; eq[s] = id && canEquip(e.job, s, id) ? id : null; }
+    if (!eq.weapon) eq.weapon = starterItem(e.job, 'weapon');
+    out.push({ name: String(e.name || 'Unit').slice(0, 12), race: e.race, job: e.job, eq });
   }
+  const fill = starterParty(1); while (out.length < HOST.teamSize) out.push(fill[out.length]); // never short of a team
   return out;
 }
 /** Host side: collect private choices, release them together; relay battle intents in order. */
 function hostHandle(seat, msg) {
+  if (msg.t === 'hello') { // a joining player's rating and name, sent before any match starts
+    PEERS.elos[NET.kind === 'hot' ? msg.seat : seat] = Number(msg.elo) || CONFIG.elo_start.value;
+    PEERS.names[NET.kind === 'hot' ? msg.seat : seat] = String(msg.name || 'Player').slice(0, 16); return;
+  }
   if (!HOST) return;
   if (NET.kind !== 'hot') msg.seat = seat; // online: a player speaks only for their own seat
   const s = msg.seat;
   if (msg.t === 'roster') { HOST.rosters[s] = sanitizeRoster(msg.roster); if (allIn(HOST.rosters)) deliver({ t: 'rosters', rosters: HOST.rosters }); else deliver({ t: 'status', ready: readyList(HOST.rosters) }); }
   else if (msg.t === 'pick') {
-    const ids = [...new Set((msg.ids || []).filter(i => i >= 0 && i < 10))].slice(0, HOST.teamSize);
+    const ids = [...new Set((msg.ids || []).filter(i => i >= 0 && i < HOST.rosters[s].length))].slice(0, HOST.teamSize);
     if (ids.length !== HOST.teamSize) return;
     HOST.picks[s] = ids; if (allIn(HOST.picks)) deliver({ t: 'picks', picks: HOST.picks }); else deliver({ t: 'status', ready: readyList(HOST.picks) });
   } else if (msg.t === 'deploy') {
@@ -277,16 +294,15 @@ function hostHandle(seat, msg) {
       used.add(p.x + ',' + p.y); out.push({ idx: p.idx, x: p.x, y: p.y, facing: ((p.facing | 0) + 4) % 4 });
     }
     if (out.length !== HOST.teamSize) return;
-    HOST.deploys[s] = out; if (allIn(HOST.deploys)) deliver({ t: 'battle', deploys: HOST.deploys }); else deliver({ t: 'status', ready: readyList(HOST.deploys) });
+    HOST.deploys[s] = out; if (allIn(HOST.deploys)) deliver({ t: 'battle', deploys: HOST.deploys, seed: newSeed() }); else deliver({ t: 'status', ready: readyList(HOST.deploys) });
   } else if (msg.t === 'intent') {
     const it = { ...msg.it, team: NET.kind === 'hot' ? msg.it.team : s };
     deliver({ t: 'intent', seq: HOST.seq++, it });
   } else if (msg.t === 'rematch') { HOST.picks = []; HOST.deploys = []; HOST.seq = 0; deliver({ t: 'rosters', rosters: HOST.rosters }); }
   else if (msg.t === 'newmap') {
-    const { mapId, gen } = pickMap(HOST.mode); HOST.mapId = mapId; HOST.gen = gen;
+    const { mapId, gen } = pickMap(HOST.mode, HOST.choice); HOST.mapId = mapId; HOST.gen = gen;
     HOST.picks = []; HOST.deploys = []; HOST.seq = 0; deliver({ t: 'remap', mapId, gen }); deliver({ t: 'rosters', rosters: HOST.rosters });
   }
-  else if (msg.t === 'newteams') { hostStart(HOST.mode, HOST.teamSize); }
 }
 const readyList = arr => [...Array(HOST.seats).keys()].map(i => !!arr[i]);
 
@@ -294,15 +310,18 @@ const readyList = arr => [...Array(HOST.seats).keys()].map(i => !!arr[i]);
 function clientHandle(msg) {
   if (msg.gen) registerGenerated(msg.gen.choice, msg.gen.mode, msg.gen.seed); // build the same random map here
   if (msg.t === 'start') {
-    match = { mode: msg.mode, seats: msg.seats, teamSize: msg.teamSize, mapId: msg.mapId, cfg: msg.cfg, rosters: [], picks: [], deploys: [] };
-    battle = null; queue = mySeats(); ready = []; go('builder');
+    match = { mode: msg.mode, seats: msg.seats, teamSize: msg.teamSize, mapId: msg.mapId, cfg: msg.cfg, rosters: [], picks: [], deploys: [],
+      ranked: !!msg.ranked, queue: msg.queue || null, elos: msg.elos || [], names: msg.names || [] };
+    battle = null; ready = []; go('wait', 'rosters');
+    // every seat brings its battle party; hotseat guests borrow a ready-made one
+    for (const s of mySeats()) toHost({ t: 'roster', seat: s, roster: NET.kind === 'hot' && s > 0 ? starterParty(s) : partyRoster() });
   } else if (msg.t === 'status') { ready = msg.ready; if (sceneObj().status) sceneObj().status(); }
   else if (msg.t === 'remap') { match.mapId = msg.mapId; }
   else if (msg.t === 'rosters') { match.rosters = msg.rosters; match.picks = []; battle = null; ready = []; go('reveal'); }
   else if (msg.t === 'picks') { match.picks = msg.picks; ready = []; go('flip'); }
   else if (msg.t === 'battle') {
     match.deploys = msg.deploys; seq = 0;
-    awaiting = false; battle = createBattle(match.cfg, match.mapId, match.rosters.map((r, i) => ({ roster: r, deploy: msg.deploys[i] })));
+    awaiting = false; battle = createBattle(match.cfg, match.mapId, match.rosters.map((r, i) => ({ roster: r, deploy: msg.deploys[i] })), msg.seed);
     startPresenter(); go('play');
   } else if (msg.t === 'intent') {
     if (!battle || msg.seq !== seq) return; seq++; awaiting = false;
@@ -312,19 +331,11 @@ function clientHandle(msg) {
 }
 let queue = [], ready = [], seq = 0;
 
-// ---- Rosters (saved in this browser) --------------------------------------------------------
-function rosterKey(seat) { return NET.kind === 'hot' ? 'tclash.roster.hot.' + seat : 'tclash.roster.online'; }
-function loadRoster(seat) {
-  try { const s = localStorage.getItem(rosterKey(seat)); if (s) return sanitizeRoster(JSON.parse(s)); } catch (e) { /* storage blocked */ }
-  return defaultRoster(seat);
-}
-function saveRoster(seat, r) { try { localStorage.setItem(rosterKey(seat), JSON.stringify(r)); } catch (e) { /* storage blocked */ } }
-
 // ---- Scene plumbing ------------------------------------------------------------------------
 let scene, state;
 function reset() { seed = Number(params.get('seed')) || CONFIG.seed; state = { t: 0, score: 0, gained: '' }; }
 const sceneObj = () => scenes[scene];
-function go(name, arg) { scene = name; UI.innerHTML = ''; stage.classList.toggle('diorama', name === 'play' || name === 'deploy' || name === 'results'); stage.classList.toggle('dark', ['builder', 'reveal', 'pick', 'flip', 'cover', 'lobby', 'wait'].includes(name)); if (scenes[name].enter) scenes[name].enter(arg); events.push({ k: 'scene', name }); }
+function go(name, arg) { scene = name; UI.innerHTML = ''; stage.classList.toggle('diorama', name === 'play' || name === 'deploy' || name === 'results'); stage.classList.toggle('dark', ['reveal', 'pick', 'flip', 'cover', 'lobby', 'wait', 'shop', 'armory', 'custom', 'queue'].includes(name)); if (scenes[name].enter) scenes[name].enter(arg); events.push({ k: 'scene', name }); }
 const teamTag = s => `<span class="tag" style="background:${TEAM_COLORS[s]}">${TEAM_NAMES[s]}</span>`;
 
 /** Ask the next local seat to do a private step, behind a pass-the-screen cover in hotseat. */
@@ -337,8 +348,8 @@ function nextPrivate(stepScene) {
 // ---- Portraits: a 3D figure drawn into any element with data-pt ----------------------------
 const partCache = new Map();
 function partsFor(entry, team) {
-  const k = unitStyle() + entry.race + entry.job + itemsFor(entry.job).weapon[entry.weapon].type + team;
-  if (!partCache.has(k)) partCache.set(k, figureParts(entry.race, entry.job, itemsFor(entry.job).weapon[entry.weapon].type, TEAM_COLORS[team]));
+  const k = unitStyle() + entry.race + entry.job + weaponTypeOf(entry) + team;
+  if (!partCache.has(k)) partCache.set(k, figureParts(entry.race, entry.job, weaponTypeOf(entry), TEAM_COLORS[team]));
   return partCache.get(k);
 }
 function drawPortraits(t) {
@@ -347,25 +358,32 @@ function drawPortraits(t) {
     const r = el.getBoundingClientRect();
     const rect = { x: (r.left - sr.left) / K, y: (r.top - sr.top) / K, w: r.width / K, h: r.height / K };
     if (rect.w < 4 || rect.y > H || rect.x > W) continue;
+    const sc = el.closest('.scroll'); // inside a scrolling list: draw only what the list shows
+    if (sc) { const b = sc.getBoundingClientRect(); if (r.bottom < b.top + 4 || r.top > b.bottom - 4) continue; }
     const [seat, i] = el.dataset.pt.split(':').map(Number);
     const entry = el.dataset.ed ? JSON.parse(el.dataset.ed) : match.rosters[seat][i];
-    if (rect.w <= 130) { drawHeadshot(ctx, entry, seat, rect, el.dataset.dead === '1'); continue; } // close-up: painted headshot
-    if (paintedMode() && rect.w > 130) {
-      const cv = unitSprite(entry, seat, itemsFor(entry.job).weapon[entry.weapon].type, Math.floor(t * 0.5) % 2 && rect.w > 200 ? 'back' : 'front', unitStyle());
-      const k = Math.min(rect.w / SPW, rect.h / SPH); ctx.drawImage(cv, rect.x + (rect.w - SPW * k) / 2, rect.y + (rect.h - SPH * k) / 2, SPW * k, SPH * k);
-      continue;
-    }
-    if (!GL_OK) continue;
-    const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
-    const folk = unitStyle() === 1;
-    R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
-    R3.gl.clearColor(0, 0, 0, 0); R3.gl.clear(R3.gl.COLOR_BUFFER_BIT);
-    if (big) drawParts([P('cyl', C(T(0, -0.06, 0), S(0.62, 0.1, 0.62)), '#e9f3fa', { gloss: 0.6 })], M4.id());
-    drawParts(partsFor(entry, seat), M4.id());
-    // the panels sit above the 3D layer: copy the portrait up onto the top canvas
-    const k = R3.scale;
-    ctx.drawImage(glCanvas, rect.x * k, rect.y * k, rect.w * k, rect.h * k, rect.x, rect.y, rect.w, rect.h);
+    if (sc) { const b = sc.getBoundingClientRect(); ctx.save(); ctx.beginPath(); ctx.rect((b.left - sr.left) / K, (b.top - sr.top) / K, b.width / K, b.height / K); ctx.clip(); }
+    drawOnePortrait(el, rect, entry, seat, t);
+    if (sc) ctx.restore();
   }
+}
+function drawOnePortrait(el, rect, entry, seat, t) {
+  if (rect.w <= 130) { drawHeadshot(ctx, entry, seat, rect, el.dataset.dead === '1'); return; } // close-up: painted headshot
+  if (paintedMode()) {
+    const cv = unitSprite(entry, seat, weaponTypeOf(entry), Math.floor(t * 0.5) % 2 && rect.w > 200 ? 'back' : 'front', unitStyle());
+    const k = Math.min(rect.w / SPW, rect.h / SPH); ctx.drawImage(cv, rect.x + (rect.w - SPW * k) / 2, rect.y + (rect.h - SPH * k) / 2, SPW * k, SPH * k);
+    return;
+  }
+  if (!GL_OK) return;
+  const big = rect.w > 150, spin = big ? t * 0.6 : 0.5;
+  const folk = unitStyle() === 1;
+  R3.camera(rect, [0, big ? figMid() : (folk ? 1.12 : 0.42), 0], spin, big ? 0.18 : 0.12, big ? (folk ? 0.98 : 0.68) : (folk ? 0.55 : 0.48), H);
+  R3.gl.clearColor(0, 0, 0, 0); R3.gl.clear(R3.gl.COLOR_BUFFER_BIT);
+  if (big) drawParts([P('cyl', C(T(0, -0.06, 0), S(0.62, 0.1, 0.62)), '#e9f3fa', { gloss: 0.6 })], M4.id());
+  drawParts(partsFor(entry, seat), M4.id());
+  // the panels sit above the 3D layer: copy the portrait up onto the top canvas
+  const k = R3.scale;
+  ctx.drawImage(glCanvas, rect.x * k, rect.y * k, rect.w * k, rect.h * k, rect.x, rect.y, rect.w, rect.h);
 }
 
 function statLine(c) { return STAT_KEYS.map(k => `${STAT_LABEL[k]} ${c.stats[k]}`).join(' · '); }
@@ -373,7 +391,7 @@ function modText(mods) { return Object.entries(mods).map(([k, v]) => `${v > 0 ? 
 function unitBlurb(entry, cfg) {
   const c = computeUnit(cfg, entry), j = JOBS[entry.job];
   return { c, html: `<b>${esc(entry.name)}</b> <span class="muted">${RACES[entry.race].name} ${j.name}</span><br>
-    <span class="small">${statLine(c)} · Mv ${c.move} Jp ${c.jump}</span><br>
+    <span class="small">${statLine(c)} · Mv ${c.move} Jp ${c.jump} · Crit ${Math.round(c.crit * 100)}%</span><br>
     <span class="tiny">${c.gear.map(g => esc(g.name)).join(' · ')}${c.bonuses.length ? ' — ' + c.bonuses.map(b => esc(BONUSES[b].split(':')[0])).join(', ') : ''}</span>` };
 }
 
@@ -457,69 +475,6 @@ function rotateCam(d) { camYawTarget += d * Math.PI / 2; }
 // ---- Scenes --------------------------------------------------------------------------------
 const scenes = {};
 
-// Title
-scenes.title = {
-  enter() {
-    NET.kind = 'hot'; NET.seat = 0; if (NET.link) { NET.link.close(); NET.link = null; }
-    const ts = tune.team_size, tsf = tune.team_size_ffa;
-    UI.innerHTML = `
-      <div class="abs" style="left:0;right:0;top:44px;text-align:center"><h1>TACTICS CLASH</h1>
-        <div style="font:italic bold 19px Georgia,serif;color:#3a2a14;margin-top:8px">Build your squad · read theirs · out-think them</div></div>
-      <div class="abs panel p" style="left:40px;top:176px;width:390px;padding:14px">
-        <h2>Same screen</h2><div class="muted small" style="margin-bottom:10px">Pass the device between players. Picks and deploys stay hidden behind a cover.</div>
-        <div class="col">
-          <button class="btn gold" data-a="hot" data-v="duel">Hotseat 1v1</button>
-          <button class="btn" data-a="hot" data-v="ffa">Hotseat 1v1v1 (three players)</button>
-          <button class="btn" data-a="hot" data-v="war">Hotseat Warfront 6v6 (13x13 map)</button>
-        </div>
-        <div class="row" style="margin-top:12px"><span class="small">Units per player</span>
-          ${[1, 2, 3, 4, 5].map(n => `<button class="btn sm ${n === ts ? 'on' : ''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>
-        <div class="tiny" style="margin-top:4px">For 1v1 and 1v1v1 (1v1v1 uses ${tsf} unless set here). Warfront is always ${tune.team_size_war} each.</div>
-        <div style="margin-top:10px"><span class="small">Map (hotseat and hosting)</span> ${mapButtons()}</div>
-        <div class="row" style="margin-top:8px"><span class="small">Unit look</span>${styleButtons()}</div>
-      </div>
-      <div class="abs panel p" style="left:860px;top:200px;width:360px;padding:16px">
-        <h2>Online</h2><div class="muted small" style="margin-bottom:10px">One player hosts and shares a room code. Only moves travel between you; every screen works out the same result.</div>
-        <div class="col">
-          <button class="btn gold" data-a="hostlobby">Host a room</button>
-          <div class="row"><input type="text" id="code" maxlength="6" placeholder="ROOM CODE" style="width:150px;text-transform:uppercase">
-            <button class="btn" data-a="join">Join</button></div>
-          <div class="row small"><span>Connection:</span>
-            <button class="btn sm ${NET.transport === 'peer' ? 'on' : ''}" data-a="transport" data-v="peer">Internet</button>
-            <button class="btn sm ${NET.transport === 'tabs' ? 'on' : ''}" data-a="transport" data-v="tabs">Tabs of this browser (test)</button></div>
-          <div class="tiny" id="neterr" style="color:#ffb0b0"></div>
-        </div>
-      </div>
-      <div class="abs panel" style="left:440px;top:556px;width:400px;padding:8px 14px;font-size:13px;line-height:1.45">
-        ${CONTROLS.map(c => esc(c)).join('<br>')}<br><span class="key">Enter</span> starts a hotseat 1v1</div>
-      <div class="abs p" style="right:12px;bottom:10px"><button class="btn sm" data-a="figures">Meet the cast</button></div>`;
-    title.size = null;
-  },
-  update() { if (pressed('Enter')) actions.hot('duel'); },
-  draw(t) {
-    clear();
-    if (paintedMode()) { // the painted cast, gently bobbing
-      const cast = [['chicken', 'knight', 0], ['bunny', 'blackmage', 1], ['armadillo', 'paladin', 2], ['bunny', 'dancer', 0]];
-      if (GL_OK) R3.clear();
-      cast.forEach(([race, job, team], i) => {
-        const cv = unitSprite({ race, job }, team, itemsFor(job).weapon[0].type, 'front', unitStyle());
-        const w = 150, h = w * SPH / SPW, x = 445 + i * 98, y = 520 - h - Math.abs(Math.sin(t * 2.4 + i)) * 6;
-        ctx.drawImage(cv, x, y, w, h);
-      });
-      return;
-    }
-    if (!GL_OK) return;
-    R3.clear();
-    R3.camera({ x: 380, y: 170, w: 520, h: 380 }, [0, figMid(), 0], 0.25 * Math.sin(t * 0.4), 0.22, unitStyle() ? 1.6 : 1.25, H);
-    drawParts([P('cyl', C(T(0, -0.12, 0), S(2.6, 0.24, 1.3)), '#eef6fc', { gloss: 0.6 }), P('cyl', C(T(0, -0.3, 0), S(2.7, 0.2, 1.4)), '#7c8a9c')], M4.id());
-    const cast = [['chicken', 'knight', 0, -1.5], ['bunny', 'blackmage', 1, -0.5], ['armadillo', 'paladin', 2, 0.5], ['bunny', 'dancer', 0, 1.5]];
-    cast.forEach(([r, j, team, x], i) => {
-      const bob = Math.abs(Math.sin(t * 2.4 + i)) * 0.025;
-      drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[team]), M4.chain(T(x, bob, 0.1 * (i % 2)), RY(0.25 - x * 0.12)));
-    });
-  },
-};
-const title = {};
 function styleButtons() {
   return STYLE_NAMES.map((n, i) => `<button class="btn sm ${unitStyle() === i ? 'on' : ''}" data-a="style" data-v="${i}">${n}</button>`).join('') +
     `<span class="small" style="margin-left:6px">Models</span>` + ['3D', 'Painted', 'Pixel'].map((n, i) => `<button class="btn sm ${CONFIG.model_render.value === i ? 'on' : ''}" data-a="models" data-v="${i}">${n}</button>`).join('');
@@ -539,67 +494,61 @@ actions.style = v => {
 };
 try { const st = localStorage.getItem('tclash.style'); if (st === '0' || st === '1') CONFIG.unit_style.value = Number(st); } catch (e) { /* storage blocked */ }
 if (params.get('style') === '0' || params.get('style') === '1') CONFIG.unit_style.value = Number(params.get('style'));
-actions.size = v => { const n = Number(v); CONFIG.team_size.value = n; CONFIG.team_size_ffa.value = n; go('title'); };
-actions.hot = mode => { NET.kind = 'hot'; hostStart(mode, modeSize(mode)); };
 actions.transport = v => { NET.transport = v; go('title'); };
 actions.figures = () => go('figures');
 
-// Online lobby (host) and join
+// Online room (custom game, host) and joining by code
 scenes.lobby = {
   enter() {
-    NET.kind = 'host'; NET.seat = 0; NET.joined = [true]; NET.code = ''; NET.status = 'Opening a room…';
-    lobbyMode = lobbyMode || 'duel';
+    NET.kind = 'host'; NET.seat = 0; NET.joined = [true]; NET.code = ''; NET.status = 'Opening a room…'; PEERS = { elos: [], names: [] };
     NET.link = createHost(NET.transport, {
       maxSeats: 3,
-      onOpen(code) { NET.code = code; NET.status = 'Share this code'; scenes.lobby.render(); },
+      onOpen(code) { NET.code = code; NET.status = 'Share this code with your friends'; scenes.lobby.render(); },
       onJoin(seat) { NET.joined[seat] = true; sfx.turn(); scenes.lobby.render(); },
       onLeave(seat) { NET.joined[seat] = false; playerLeft(seat); scenes.lobby.render(); },
-      onMsg(seat, msg) { hostHandle(seat, msg); },
+      onMsg(seat, msg) { hostHandle(seat, msg); if (msg.t === 'hello' && scene === 'lobby') scenes.lobby.render(); },
       onError(t) { NET.status = 'Problem: ' + t; scenes.lobby.render(); },
     });
     this.render();
   },
   render() {
     if (scene !== 'lobby') return;
-    const need = MODES[lobbyMode].seats, have = NET.joined.filter(Boolean).length;
-    UI.innerHTML = `<div class="abs panel p" style="left:340px;top:110px;width:600px;padding:22px;text-align:center">
-      <h2>Online room</h2><div class="muted">${esc(NET.status)}${NET.transport === 'tabs' ? ' (tabs of this browser)' : ''}</div>
+    const need = lobbyPlayers, have = NET.joined.filter(Boolean).length;
+    UI.innerHTML = `<div class="abs panel p" style="left:340px;top:100px;width:600px;padding:22px;text-align:center">
+      <h2>Custom game: online room</h2><div class="muted">${esc(NET.status)}${NET.transport === 'tabs' ? ' (tabs of this browser)' : ''}</div>
       <div style="font-size:56px;font-weight:bold;letter-spacing:10px;margin:10px 0;color:#ffd65c">${esc(NET.code || '·····')}</div>
-      <div class="row" style="justify-content:center;margin:8px 0">Mode:
-        <button class="btn sm ${lobbyMode === 'duel' ? 'on' : ''}" data-a="lmode" data-v="duel">1v1</button>
-        <button class="btn sm ${lobbyMode === 'ffa' ? 'on' : ''}" data-a="lmode" data-v="ffa">1v1v1</button>
-        <button class="btn sm ${lobbyMode === 'war' ? 'on' : ''}" data-a="lmode" data-v="war">6v6</button>
-        &nbsp; Units each: ${lobbyMode === 'war' ? tune.team_size_war : ''}${(lobbyMode === 'war' ? [] : [1, 2, 3, 4, 5]).map(n => `<button class="btn sm ${n === lobbySize() ? 'on' : ''}" data-a="lsize" data-v="${n}">${n}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center;margin:8px 0">Players:
+        <button class="btn sm ${need === 2 ? 'on' : ''}" data-a="lplayers" data-v="2">2</button>
+        <button class="btn sm ${need === 3 ? 'on' : ''}" data-a="lplayers" data-v="3">3 (free-for-all, ${tune.team_size_ffa} each)</button></div>
       <div style="margin:8px 0;text-align:left">Map: ${mapButtons()}</div>
-      <div style="margin:10px 0">${[...Array(need).keys()].map(s => `${teamTag(s)} ${s === 0 ? 'You (host)' : NET.joined[s] ? 'Joined' : '<span class="muted">waiting…</span>'}`).join(' &nbsp; ')}</div>
+      <div style="margin:10px 0">${[...Array(need).keys()].map(s => `${teamTag(s)} ${s === 0 ? esc(ACCT.name) + ' (host)' : NET.joined[s] ? esc(PEERS.names[s] || 'Joined') : '<span class="muted">waiting…</span>'}`).join(' &nbsp; ')}</div>
       <div class="row" style="justify-content:center"><button class="btn gold" data-a="lstart" ${have >= need ? '' : 'disabled'}>Start match</button>
         <button class="btn" data-a="leave">Back</button></div></div>`;
   },
   update() {}, draw() { clear(); if (GL_OK) R3.clear(); },
 };
-let lobbyMode = null;
-const lobbySize = () => lobbyMode === 'ffa' ? tune.team_size_ffa : lobbyMode === 'war' ? tune.team_size_war : tune.team_size;
-const modeSize = mode => mode === 'ffa' ? tune.team_size_ffa : mode === 'war' ? tune.team_size_war : tune.team_size;
+let lobbyPlayers = 2;
 actions.hostlobby = () => go('lobby');
-actions.lmode = v => { lobbyMode = v; scenes.lobby.render(); };
-actions.lsize = v => { if (lobbyMode === 'ffa') CONFIG.team_size_ffa.value = Number(v); else CONFIG.team_size.value = Number(v); scenes.lobby.render(); };
+actions.lplayers = v => { lobbyPlayers = Number(v); scenes.lobby.render(); };
 actions.lstart = () => {
-  const need = MODES[lobbyMode].seats;
-  for (let s = 1; s < need; s++) if (!NET.joined[s]) return;
-  hostStart(lobbyMode, lobbySize());
+  for (let s = 1; s < lobbyPlayers; s++) if (!NET.joined[s]) return;
+  if (NET.link) NET.link.locked = true;
+  hostStart({ players: lobbyPlayers });
 };
 actions.leave = () => go('title');
+/** What a joining machine does with its connection (room code, Quick Play and Ranked alike). */
+const clientHooks = {
+  onWelcome(seat) { NET.seat = seat; NET.status = `Connected as ${TEAM_NAMES[seat]}. Waiting for the host to start.`; toHost({ t: 'hello', elo: ACCT.elo, name: ACCT.name }); if (scene === 'wait') scenes.wait.enter('join'); },
+  onMsg(msg) { clientHandle(msg); },
+  onClose() { NET.status = 'The other player left.'; if (scene !== 'results') go('wait', 'closed'); },
+  onError(t) { NET.status = t; go('wait', 'closed'); },
+};
 actions.join = () => {
   const code = (document.getElementById('code') || {}).value || '';
   if (code.trim().length < 4) { document.getElementById('neterr').textContent = 'Type the room code first.'; return; }
   NET.kind = 'client'; NET.status = 'Connecting…';
   go('wait', 'join');
-  NET.link = createClient(NET.transport, code, {
-    onWelcome(seat) { NET.seat = seat; NET.status = `Connected as ${TEAM_NAMES[seat]}. Waiting for the host to start.`; scenes.wait.enter('join'); },
-    onMsg(msg) { clientHandle(msg); },
-    onClose() { NET.status = 'The host closed the room.'; if (scene !== 'results') go('wait', 'closed'); },
-    onError(t) { NET.status = t; go('wait', 'closed'); },
-  });
+  NET.link = createClient(NET.transport, code, clientHooks);
 };
 /** A player dropped out online: the host makes them surrender so the match can finish. */
 function playerLeft(seat) {
@@ -625,7 +574,7 @@ scenes.wait = {
 scenes.cover = {
   enter(a) {
     this.a = a;
-    const what = { builder: 'build your roster', pick: 'secretly pick your units', deploy: 'secretly place your units' }[a.then];
+    const what = { pick: 'secretly pick your units', deploy: 'secretly place your units' }[a.then];
     UI.innerHTML = `<div class="abs panel p" style="left:340px;top:220px;width:600px;padding:26px;text-align:center;border-color:${TEAM_COLORS[a.seat]}">
       <div style="font-size:15px" class="muted">Pass the screen to</div>
       <div style="font-size:46px;font-weight:bold;color:${TEAM_COLORS[a.seat]};text-shadow:0 2px 0 #000">${TEAM_NAMES[a.seat]} player</div>
@@ -637,71 +586,6 @@ scenes.cover = {
   draw() { clear(); if (GL_OK) R3.clear(); },
 };
 actions.uncover = () => { const a = scenes.cover.a; go(a.then, a.seat); };
-
-// Team builder
-scenes.builder = {
-  enter(seat) {
-    if (seat == null) { nextPrivate('builder'); return; }
-    this.seat = seat; this.roster = loadRoster(seat); this.sel = 0; this.render();
-  },
-  render() {
-    const s = this.seat, r = this.roster, e = r[this.sel], job = JOBS[e.job], items = itemsFor(e.job), c = computeUnit(match.cfg, e);
-    const ab = ABILITIES[job.ability];
-    const itemCards = (slot, list, label) => `<h3>${label}</h3><div class="row" style="align-items:stretch">${list.map((it, i) => `
-      <div class="card ${e[slot] === i ? 'on' : ''}" style="flex:1" data-a="item" data-v="${slot}:${i}">
-        <b>${esc(it.name)}</b>${it.type ? ` <span class="tiny">${it.type}</span>` : ''}<br>
-        <span>${modText(it.mods) || '&nbsp;'}</span><br><span class="tiny" style="color:#ffe08a">${it.bonus ? esc(BONUSES[it.bonus]) : ''}</span></div>`).join('')}</div>`;
-    const maxs = { hp: 110, atk: 24, def: 24, matk: 24, mdef: 24, spd: 18 };
-    UI.innerHTML = `
-      <div class="abs" style="left:20px;top:12px;font-size:22px;font-weight:bold">${teamTag(s)} Team builder <span class="muted small">— ${MODES[match.mode].name}, you will bring ${match.teamSize} of these 10</span></div>
-      <div class="abs p row" style="right:16px;top:12px"><span class="small">Unit look</span>${styleButtons()}</div>
-      <div class="abs panel p" style="left:16px;top:50px;width:300px;height:600px;padding:8px">
-        ${r.map((u, i) => `<div class="unitrow ${i === this.sel ? 'on' : ''}" data-a="bsel" data-v="${i}">
-          <div class="pt" data-pt="${s}:${i}" data-ed='${esc(JSON.stringify(u))}'></div>
-          <div><b>${esc(u.name)}</b><br><span class="small muted">${RACES[u.race].name} ${JOBS[u.job].name}</span></div></div>`).join('')}
-      </div>
-      <div class="abs panel p" style="left:326px;top:50px;width:380px;height:600px;padding:10px">
-        <div class="pt big" style="margin:0 auto" data-pt="${s}:${this.sel}" data-ed='${esc(JSON.stringify(e))}'></div>
-        <div class="row" style="margin-top:8px;gap:5px"><input type="text" data-in="bname" value="${esc(e.name)}" maxlength="12" style="width:112px">
-          ${RACE_IDS.map(id => `<button class="btn sm ${e.race === id ? 'on' : ''}" data-a="brace" data-v="${id}">${RACES[id].name}</button>`).join('')}</div>
-        <div class="tiny" style="margin:4px 0">${RACES[e.race].identity}. ${RACES[e.race].locks.length ? 'Cannot be: ' + RACES[e.race].locks.map(j => JOBS[j].name).join(', ') : 'Any job.'}</div>
-        <div class="grid5">${JOB_IDS.map(id => `<button class="btn sm ${e.job === id ? 'on' : ''}" style="padding:4px 2px;font-size:12px" data-a="bjob" data-v="${id}" ${jobAllowed(e.race, id) ? '' : 'disabled'}>${JOBS[id].name}</button>`).join('')}</div>
-      </div>
-      <div class="abs panel p" style="left:716px;top:50px;width:548px;height:600px;padding:10px">
-        ${itemCards('weapon', items.weapon, 'Weapon — ' + job.weapons.join(' / '))}
-        ${itemCards('clothes', items.clothes, 'Clothes — ' + job.armor)}
-        ${itemCards('acc', items.acc, 'Accessory — ' + job.role)}
-        <div class="row" style="align-items:flex-start;margin-top:8px;gap:14px">
-          <table class="st">${STAT_KEYS.map(k => `<tr><td>${STAT_LABEL[k]}</td><td style="width:34px;text-align:right"><b>${c.stats[k]}</b></td>
-            <td style="width:150px"><div class="bar"><i style="width:${Math.min(100, c.stats[k] / maxs[k] * 100)}%"></i></div></td></tr>`).join('')}</table>
-          <div class="tip" style="flex:1"><b>${job.name}</b> <span class="muted">(${job.role})</span><br>Move ${c.move} · Jump ${c.jump} · Reach ${c.range[0]}-${c.range[1]}<br>
-            <b style="color:#ffd65c">${ab.name}</b>: ${esc(ab.desc)} <span class="tiny">(cooldown ${ab.cd})</span><br>
-            ${c.bonuses.length ? '<span style="color:#ffe08a">' + c.bonuses.map(b => esc(BONUSES[b])).join('<br>') + '</span>' : ''}</div></div>
-      </div>
-      <div class="abs p row" style="left:326px;top:662px">
-        <button class="btn gold" data-a="bready">Ready: lock roster</button>
-        <button class="btn sm" data-a="breset">Reset to starter roster</button>
-        <span class="tiny"><span class="key">Enter</span> ready · saved in this browser</span></div>`;
-  },
-  edit(fn) { fn(this.roster[this.sel]); saveRoster(this.seat, this.roster); this.render(); },
-  update() {
-    if (pressed('Enter')) actions.bready();
-    if (pressed('ArrowDown')) { this.sel = (this.sel + 1) % 10; this.render(); }
-    if (pressed('ArrowUp')) { this.sel = (this.sel + 9) % 10; this.render(); }
-  },
-  draw(t) { clear(); if (GL_OK) { R3.clear(); drawPortraits(t); } },
-};
-actions.bsel = v => { scenes.builder.sel = Number(v); scenes.builder.render(); };
-actions.brace = v => scenes.builder.edit(e => { e.race = v; if (!jobAllowed(v, e.job)) e.job = JOB_IDS.find(j => jobAllowed(v, j)); });
-actions.bjob = v => scenes.builder.edit(e => { e.job = v; });
-actions.item = v => { const [slot, i] = v.split(':'); scenes.builder.edit(e => { e[slot] = Number(i); }); };
-actions.breset = () => { const b = scenes.builder; b.roster = defaultRoster(b.seat); saveRoster(b.seat, b.roster); b.render(); };
-inputs.bname = v => { const b = scenes.builder; b.roster[b.sel].name = v.slice(0, 12) || 'Unit'; saveRoster(b.seat, b.roster); };
-actions.bready = () => {
-  const b = scenes.builder; sfx.lock();
-  queue.shift(); toHost({ t: 'roster', seat: b.seat, roster: b.roster });
-  if (scene === 'builder') nextPrivate('builder');
-};
 
 // Team reveal: every roster, in full
 scenes.reveal = {
@@ -794,7 +678,7 @@ scenes.deploy = {
     const s = this.seat, out = [];
     for (const [i, p] of Object.entries(this.place)) {
       const u = match.rosters[s][i], h = boardTiles[p.y][p.x].h;
-      out.push({ team: s, parts: partsFor(u, s), ent: u, wt: itemsFor(u.job).weapon[u.weapon].type, wx: p.x, wy: h * HU, wz: p.y, yaw: facingYaw(p.facing), alpha: 1, tx: p.x, ty: p.y, glow: Number(i) === this.sel ? 0.15 : 0, idx: Number(i) });
+      out.push({ team: s, parts: partsFor(u, s), ent: u, wt: weaponTypeOf(u), wx: p.x, wy: h * HU, wz: p.y, yaw: facingYaw(p.facing), alpha: 1, tx: p.x, ty: p.y, glow: Number(i) === this.sel ? 0.15 : 0, idx: Number(i) });
     }
     return out;
   },
@@ -877,6 +761,7 @@ function startFx(e) {
     case 'dmg': d.dur = tune.hit_anim; pop(e.id, `-${e.v}`, '#ff5a5a'); vis[e.id].flash = 1; sfx.hit(); break;
     case 'heal': d.dur = 0.35; pop(e.id, `+${e.v}`, '#7dff9a'); sfx.heal(); break;
     case 'status': d.dur = 0.35; pop(e.id, e.s, e.s === 'Haste' ? '#7ef3ff' : '#ffd65c'); break;
+    case 'crit': d.dur = 0.3; pops.push({ x: vis[e.id].wx, y: vis[e.id].wy + figTop() + 0.35, z: vis[e.id].wz, s: 'Critical!', c: '#ffb020', t: 0 }); tone(1200, 0.12, 'square', 0.18, 1800); break;
     case 'push': d.dur = 0.2; d.from = [vis[e.id].wx, vis[e.id].wy, vis[e.id].wz]; break;
     case 'blink': d.dur = 0.3; break;
     case 'ko': d.dur = 0.7; sfx.ko(); break;
@@ -1051,7 +936,7 @@ function drawHud(t) {
   if (ui.mode === 'confirm' && myTurn() && !busy()) {
     const p = projectBoard([ui.x, tileH(ui.x, ui.y) + figTop() + 0.3, ui.y]);
     const lines = ui.pv.effects.map(e => { const tu = battle.units[e.id];
-      if (e.dmg != null) return [`${tu.name}: ${e.dmg} dmg  (${tu.hp} > ${Math.max(0, tu.hp - e.dmg)})${e.ko ? '  KO' : ''}`, `${e.side === 'magic' ? 'magic' : e.side + (e.side === 'back' ? ' x' + battle.cfg.back_mult : e.side === 'side' ? ' x' + battle.cfg.side_mult : '')}${e.hm !== 1 ? ', height ' + (e.hm > 1 ? '+' : '') + Math.round((e.hm - 1) * 100) + '%' : ''}${e.status ? ', ' + e.status : ''}${e.push ? ', push' : ''}`];
+      if (e.dmg != null) return [`${tu.name}: ${e.dmg} dmg  (${tu.hp} > ${Math.max(0, tu.hp - e.dmg)})${e.ko ? '  KO' : ''}`, `${e.side === 'magic' ? 'magic' : e.side + (e.side === 'back' ? ' x' + battle.cfg.back_mult : e.side === 'side' ? ' x' + battle.cfg.side_mult : '')}${e.hm !== 1 ? ', height ' + (e.hm > 1 ? '+' : '') + Math.round((e.hm - 1) * 100) + '%' : ''}${e.status ? ', ' + e.status : ''}${e.push ? ', push' : ''}${e.crit > 0 ? `, ${Math.round(e.crit * 100)}% crit for ${e.critDmg}` : ''}`];
       if (e.heal != null) return [`${tu.name}: +${e.heal} HP${e.status ? ', ' + e.status : ''}`, ''];
       return [`${tu.name}: ${e.status}`, '']; });
     if (!lines.length) lines.push(['No one in the area', '']);
@@ -1126,18 +1011,29 @@ scenes.results = {
     const rows = [...Array(battle.seats).keys()].map(s => { const us = battle.units.filter(u => u.team === s);
       return `<tr><td>${teamTag(s)}</td><td>${us.filter(u => u.alive).length}/${us.length}</td><td>${us.reduce((a, u) => a + u.dealt, 0)}</td><td>${us.reduce((a, u) => a + u.kos, 0)}</td></tr>`; }).join('');
     const mvp = battle.units.slice().sort((a, b) => b.dealt - a.dealt)[0];
+    // online matches pay out gold (and move the rating in ranked); same-screen games do not
+    let pay = '';
+    if (NET.kind !== 'hot' && !battle.paid) {
+      battle.paid = true;
+      const score = w == null ? 0.5 : w === NET.seat ? 1 : 0;
+      const opp = match.elos.filter((e, i) => i !== NET.seat && e != null);
+      const r = recordMatch(score, match.ranked, opp.length ? opp.reduce((a, b) => a + b, 0) / opp.length : undefined);
+      battle.payText = `+${r.gold} gold` + (match.ranked ? ` · rating ${r.eloBefore} → <b>${r.eloAfter}</b> (${rankTitle(r.eloAfter)})` : '');
+    }
+    if (battle.payText) pay = `<div style="margin:6px 0;color:#ffe08a;font-size:16px">${battle.payText}</div>`;
     UI.innerHTML = `<div class="abs panel p" style="left:390px;top:150px;width:500px;padding:22px;text-align:center">
       <div style="font-size:46px;font-weight:bold;color:${w != null ? TEAM_COLORS[w] : '#fff'};text-shadow:0 3px 0 #000">${w != null ? TEAM_NAMES[w] + ' wins!' : 'Draw'}</div>
       <div class="muted">${w != null && NET.kind !== 'hot' ? (w === NET.seat ? 'You read them and won.' : 'They read you this time.') : `Battle over after ${battle.turnNo} turns.`}</div>
       <table class="st" style="margin:12px auto;font-size:15px"><tr class="muted"><td></td><td>Standing</td><td>Damage</td><td>KOs</td></tr>${rows}</table>
-      <div class="small">Top damage: <b>${esc(mvp.name)}</b> (${JOBS[mvp.job].name}, ${mvp.dealt})</div>
-      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn gold" data-a="rematch">Rematch (pick again)</button>
-        ${match && MAPS[match.mapId] && MAPS[match.mapId].generated ? '<button class="btn" data-a="newmap">New map</button>' : ''}
-        <button class="btn" data-a="newteams">Edit teams</button><button class="btn" data-a="leave">Title</button></div>
-      <div class="tiny" style="margin-top:6px"><span class="key">Enter</span> rematch</div></div>`;
+      <div class="small">Top damage: <b>${esc(mvp.name)}</b> (${JOBS[mvp.job].name}, ${mvp.dealt})</div>${pay}
+      <div class="row" style="justify-content:center;margin-top:14px">
+        ${match.queue ? `<button class="btn gold" data-a="queue" data-v="${match.queue}">Find another match</button>` : '<button class="btn gold" data-a="rematch">Rematch (pick again)</button>'}
+        ${!match.queue && match && MAPS[match.mapId] && MAPS[match.mapId].generated ? '<button class="btn" data-a="newmap">New map</button>' : ''}
+        <button class="btn" data-a="leave">Main menu</button></div>
+      ${match.queue ? '' : '<div class="tiny" style="margin-top:6px"><span class="key">Enter</span> rematch</div>'}</div>`;
     state.gained = w != null ? TEAM_NAMES[w] + ' wins' : 'Draw';
   },
-  update(dt) { stepFx(dt); if (pressed('Enter')) actions.rematch(); },
+  update(dt) { stepFx(dt); if (pressed('Enter') && !match.queue) actions.rematch(); },
   draw(t) {
     clear(); if (!GL_OK) return; R3.clear();
     drawBoard([], visUnits().map(v => { const u = battle.units[v.id]; return { ...v, wy: v.wy + (u.alive && u.team === battle.winner ? Math.abs(Math.sin(t * 5 + v.id)) * 0.25 : 0) }; }), t);
@@ -1145,31 +1041,28 @@ scenes.results = {
 };
 actions.rematch = () => toHost({ t: 'rematch' });
 actions.newmap = () => toHost({ t: 'newmap' });
-actions.newteams = () => toHost({ t: 'newteams' });
 
 // Figures: every race and job side by side with its name
 scenes.figures = {
   enter() {
-    const cast = JOB_IDS.map((j, i) => [RACE_IDS.filter(r => jobAllowed(r, j))[i % RACE_IDS.filter(r => jobAllowed(r, j)).length], j]);
-    cast.push(['bunny', 'archer'], ['armadillo', 'knight'], ['chicken', 'blackmage']);
-    this.cast = cast;
-    UI.innerHTML = `<div class="abs" style="left:0;right:0;top:6px;text-align:center;font-size:22px;font-weight:bold;color:#0b1424">The cast — 3 races × 15 jobs</div>
+    this.cast = JOB_IDS.map((j, i) => [JOBS[j].race || RACE_IDS[i % RACE_IDS.length], j]);
+    UI.innerHTML = `<div class="abs" style="left:0;right:0;top:6px;text-align:center;font-size:22px;font-weight:bold;color:#0b1424">The cast: 5 races, 12 shared jobs and 3 race-only jobs each</div>
       <div class="abs p" style="right:12px;top:8px"><button class="btn sm" data-a="leave">Back</button></div>`;
   },
   update(dt) { state.t += dt; if (pressed('Escape') || pressed('Enter')) go('title'); },
   draw(t) {
     clear(); if (!GL_OK) return; R3.clear();
-    const cols = 6, cw = W / cols, ch = (H - 40) / 3;
+    const cols = 9, cw = W / cols, ch = (H - 40) / 3;
     this.cast.forEach(([r, j], i) => {
       const cx = (i % cols) * cw, cy = 40 + Math.floor(i / cols) * ch;
       if (paintedMode()) {
-        const cv = unitSprite({ race: r, job: j }, i % 3, itemsFor(j).weapon[0].type, Math.floor(t / 2) % 2 ? 'back' : 'front', unitStyle());
+        const cv = unitSprite({ race: r, job: j }, i % 3, JOBS[j].weapons[0], Math.floor(t / 2) % 2 ? 'back' : 'front', unitStyle());
         const hh = ch - 30, ww = hh * SPW / SPH; ctx.drawImage(cv, cx + (cw - ww) / 2, cy, ww, hh);
-        text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
+        text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 12, '#0b1424');
         return;
       }
       R3.camera({ x: cx, y: cy, w: cw, h: ch - 26 }, [0, figMid(), 0], 0.35, 0.15, unitStyle() ? 0.88 : 0.6, H);
-      drawParts(figureParts(r, j, itemsFor(j).weapon[0].type, TEAM_COLORS[i % 3]), M4.id());
+      drawParts(figureParts(r, j, JOBS[j].weapons[0], TEAM_COLORS[i % 3]), M4.id());
       text(`${RACES[r].name} ${JOBS[j].name}`, cx + cw / 2, cy + ch - 14, 15, '#0b1424');
     });
   },
@@ -1208,9 +1101,8 @@ window.game = {
 };
 
 /** ?scene=play: a ready-made hotseat 1v1 straight into battle (starter rosters, first picks). */
-function quickBattle(mode) {
-  NET.kind = 'hot'; hostStart(mode, modeSize(mode));
-  for (let s = 0; s < match.seats; s++) hostHandle(s, { t: 'roster', seat: s, roster: defaultRoster(s) });
+function quickBattle(players) {
+  NET.kind = 'hot'; hostStart({ players });
   for (let s = 0; s < match.seats; s++) hostHandle(s, { t: 'pick', seat: s, ids: [...Array(match.teamSize).keys()] });
   for (let s = 0; s < match.seats; s++) { const sp = MAPS[match.mapId].spawns[s]; hostHandle(s, { t: 'deploy', seat: s, placements: match.picks[s].map((idx, k) => ({ idx, x: sp.tiles[k][0], y: sp.tiles[k][1], facing: sp.facing })) }); }
 }
@@ -1219,7 +1111,8 @@ reset();
 if (MAP_CHOICES.some(c => c.id === params.get('map'))) mapChoice = params.get('map');
 if (params.get('layout') === 'classic' || params.get('layout') === 'random') layoutMode = params.get('layout');
 const startScene = params.get('scene') || 'title';
-if (startScene === 'play') quickBattle(MODES[params.get('mode')] ? params.get('mode') : 'duel');
+installMenus(); loadAccount();
+if (startScene === 'play') quickBattle(params.get('players') === '3' ? 3 : 2);
 else go(startScene);
 if (!GL_OK) UI.insertAdjacentHTML('beforeend', '<div class="abs panel" style="left:400px;top:20px;padding:10px">WebGL is off in this browser, so the 3D board cannot draw.</div>');
 last = clock.now();

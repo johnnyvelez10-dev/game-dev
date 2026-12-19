@@ -161,6 +161,8 @@ function costume(g, armor, tc, r, neckFill) {
 
 // ---- Beasts --------------------------------------------------------------------------------
 function beastHead(g, race, armor, tc, r, o = {}) {
+  if (race === 'owl') return owlHead(g, armor, tc, r, o);
+  if (race === 'badger') return badgerHead(g, armor, tc, r, o);
   if (race === 'bunny') {
     const fur1 = '#a48767', fur2 = '#c2a786', dark = '#6a523e', belly = '#efe4d2';
     if (!o.noCostume) costume(g, armor, tc, r, lin(g, 0, 170, 0, 256, [fur2, fur1]));
@@ -258,6 +260,8 @@ const FOLK2 = {
   bunny: { skin: '#f2d6c0', hair: '#e6dfd4', hairD: '#a89f94', iris: '#9a4a6a' },
   armadillo: { skin: '#c4946a', hair: '#3b2b22', hairD: '#1e1612', iris: '#5a3a1a' },
   chicken: { skin: '#e9c7a0', hair: '#d0342a', hairD: '#7a1414', iris: '#d89a18' },
+  owl: { skin: '#e8cdb0', hair: '#9a7e5e', hairD: '#4e3c2c', iris: '#e09a1a' },
+  badger: { skin: '#dcbc9a', hair: '#f2eee6', hairD: '#1e1c1e', iris: '#3a2a20' },
 };
 function folkHead(g, race, armor, tc, r, o = {}) {
   const F = FOLK2[race], skinD = shadeHex(F.skin, -0.22);
@@ -300,6 +304,8 @@ function folkHead(g, race, armor, tc, r, o = {}) {
     g.beginPath(); g.moveTo(88, 158); g.quadraticCurveTo(96, 200, 132, 204); g.quadraticCurveTo(170, 200, 178, 150); g.quadraticCurveTo(164, 178, 150, 176); g.quadraticCurveTo(130, 168, 112, 178); g.quadraticCurveTo(96, 176, 88, 158); g.closePath(); fillInk(g, rad(g, 132, 180, 40, '#4a3a2e', F.hairD), 3.5);
     fur(g, 132, 186, 40, 18, ['#6a5444', '#140e0a'], 70, 10, r, 0.5);
     for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(112 + i * 20, 98 - i * 2, 11, 7, 0, 0, Math.PI * 2); fillInk(g, lin(g, 0, 90, 0, 106, ['#c2aa86', '#7d6a52']), 2.5); }
+  } else if (race === 'owl' || race === 'badger') {
+    ears = folkHair2(g, race, F, r);
   } else {
     for (let i = 0; i < 9; i++) { const x = 86 + i * 11, l = 36 + Math.sin(i * 0.8) * 14 + (i > 3 && i < 7 ? 16 : 0);
       g.beginPath(); g.moveTo(x - 9, 100); g.quadraticCurveTo(x - 14 - i * 2, 70 - l * 0.4, x - 18 - i * 3, 96 - l); g.quadraticCurveTo(x - 2, 72 - l * 0.3, x + 9, 100); g.closePath();
@@ -316,6 +322,7 @@ function hat(g, job, f, tc, r) {
   const dome = (fill, low) => { g.beginPath(); g.moveTo(x - R * 1.08, y + R * (low || 0.72)); g.bezierCurveTo(x - R * 1.1, y - R * 0.45, x + R * 1.1, y - R * 0.45, x + R * 1.1, y + R * (low || 0.72)); g.quadraticCurveTo(x, y + R * 0.5, x - R * 1.08, y + R * (low || 0.72)); g.closePath(); fillInk(g, fill, 4.5); };
   const band = (c, yy, h) => { g.beginPath(); g.moveTo(x - R * 1.08, yy); g.quadraticCurveTo(x, yy - 10, x + R * 1.1, yy); g.lineTo(x + R * 1.1, yy + h); g.quadraticCurveTo(x, yy + h - 10, x - R * 1.08, yy + h); g.closePath(); fillInk(g, c, 3); };
   const cone = (bx, by, w, tx, ty, fill) => { g.beginPath(); g.moveTo(bx - w, by); g.quadraticCurveTo((bx + tx) / 2 - w * 0.3, (by + ty) / 2, tx, ty); g.quadraticCurveTo((bx + tx) / 2 + w * 0.6, (by + ty) / 2, bx + w, by); g.closePath(); fillInk(g, fill, 3.5); };
+  if (JOBS[job] && JOBS[job].race && job !== 'paladin' && job !== 'dragoon' && job !== 'summoner') { hat2(g, job, f, tc, r); return; }
   switch (job) {
     case 'knight':
       cone(x - R * 0.2, y - R * 0.15, 12, x - R * 1.3, y - R * 0.9, lin(g, x, y, x - R, y - R, [shadeHex(tc, 0.3), tc]));

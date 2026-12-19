@@ -1,8 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: Does reading the enemy roster and blind-picking a counter make the fight feel like your win?
 // Date: 2026-12-10
-// The battle rules. Pure and deterministic: no randomness, no clock. Every machine that applies
-// the same intents to the same start state gets the same result, which is what online play sends.
+// The battle rules. Pure, no clock. The only chance in combat is the critical hit, rolled from a
+// seeded generator stored in the battle state, so every machine that applies the same intents to
+// the same start state (and seed) still gets the same result, which is what online play sends.
 'use strict';
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 0 N, 1 E, 2 S, 3 W
@@ -22,13 +23,13 @@ function gradeBase(cfg, stat, letter) {
 }
 
 /** Is this race allowed this job? */
-function jobAllowed(race, job) { return !RACES[race].locks.includes(job); }
+function jobAllowed(race, job) { return !!JOBS[job] && (!JOBS[job].race || JOBS[job].race === race); }
 
 /** Resolve a roster entry into final stats, move, jump, bonuses and its three items. */
 function computeUnit(cfg, entry) {
-  const job = JOBS[entry.job], race = RACES[entry.race], items = itemsFor(entry.job);
-  const gear = [items.weapon[entry.weapon] || items.weapon[0], items.clothes[entry.clothes] || items.clothes[0],
-    items.acc[entry.acc] || items.acc[0]];
+  const job = JOBS[entry.job], race = RACES[entry.race], eq = entry.eq || starterGear(entry.job);
+  const gear = SLOTS.map(s => eq[s] && canEquip(entry.job, s, eq[s]) ? ITEMS[eq[s]] : null).filter(Boolean);
+  if (!gear.length || gear[0].slot !== 'weapon') gear.unshift(ITEMS[starterItem(entry.job, 'weapon')]);
   const stats = {};
   STAT_KEYS.forEach((k, i) => {
     let v = gradeBase(cfg, k, job.g[i]) + (race.mods[k] || 0);
@@ -37,8 +38,9 @@ function computeUnit(cfg, entry) {
   });
   const bonuses = gear.map(g => g.bonus).filter(Boolean);
   const wt = WEAPON_TYPES[gear[0].type];
+  const crit = (wt.crit * (cfg.crit_scale ?? 1)) + bonuses.filter(b => b === 'keen').length * (cfg.keen_bonus ?? 0.1);
   return {
-    stats, bonuses, gear,
+    stats, bonuses, gear, crit,
     move: job.move + bonuses.filter(b => b === 'move1').length,
     jump: job.jump + bonuses.filter(b => b === 'jump1').length,
     range: [wt.range[0], wt.range[1] + bonuses.filter(b => b === 'range1').length],
@@ -46,11 +48,12 @@ function computeUnit(cfg, entry) {
 }
 
 /** Build the battle state from the map, each seat's roster and its picks with placements. */
-function createBattle(cfg, mapId, seats) {
+function createBattle(cfg, mapId, seats, seed) {
   const m = MAPS[mapId];
   const tiles = m.rows.map(r => r.trim().split(/\s+/).map(c => ({ t: c[0], h: Number(c.slice(1)) })));
   const st = { cfg, mapId, w: tiles[0].length, h: tiles.length, tiles, units: [], seats: seats.length,
-    active: -1, moved: false, acted: false, from: null, over: false, winner: null, log: [], turnNo: 0, events: [] };
+    active: -1, moved: false, acted: false, from: null, over: false, winner: null, log: [], turnNo: 0, events: [],
+    rs: (seed >>> 0) || 1 };
   let id = 0;
   seats.forEach((s, team) => {
     for (const p of s.deploy) {
@@ -58,7 +61,7 @@ function createBattle(cfg, mapId, seats) {
       const c = computeUnit(cfg, entry);
       const u = { id: id++, team, idx: p.idx, name: entry.name, race: entry.race, job: entry.job, entry,
         stats: c.stats, maxhp: c.stats.hp, hp: c.stats.hp, move: c.move, jump: c.jump, range: c.range,
-        bonuses: c.bonuses, gear: c.gear.map(g => g.name), weaponType: c.gear[0].type,
+        bonuses: c.bonuses, gear: c.gear.map(g => g.name), weaponType: c.gear[0].type, crit: c.crit,
         x: p.x, y: p.y, facing: p.facing, ct: 0, haste: 0, slow: 0, guarded: 0, cd: 0, alive: true,
         dealt: 0, kos: 0 };
       if (has(u, 'quickstart')) u.ct += cfg.quickstart_ct;
@@ -71,6 +74,14 @@ function createBattle(cfg, mapId, seats) {
 }
 
 function has(u, b) { return u.bonuses.includes(b); }
+/** The battle's seeded generator (mulberry32 on st.rs): 0..1. Only critical hits use it. */
+function roll(st) {
+  let t = (st.rs = (st.rs + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/** Critical chance of an action against a target: physical hits only. */
+function critChance(u, a, magic) { return magic ? 0 : Math.min(0.95, (u.crit || 0) + (a.critBonus || 0)); }
 function tileAt(st, x, y) { return x >= 0 && y >= 0 && x < st.w && y < st.h ? st.tiles[y][x] : null; }
 function unitAt(st, x, y) { return st.units.find(u => u.alive && u.x === x && u.y === y) || null; }
 function dist(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by); }
@@ -273,7 +284,7 @@ function hitDamage(st, att, tgt, a, fromX, fromY, forceSide) {
   let im = 1;
   if (a.iceBonus) { const tt = tileAt(st, tgt.x, tgt.y).t; if (tt === 'l' || tt === 'i') im = cfg.ice_damage_bonus; }
   const dmg = Math.max(1, Math.round(raw * mult * fm * hm * gm * im));
-  return { dmg, side: magic ? 'magic' : side, hm, fm, im };
+  return { dmg, side: magic ? 'magic' : side, hm, fm, im, crit: critChance(att, a, magic) };
 }
 
 /** Heal amount for an ability from a caster. */
@@ -302,17 +313,20 @@ function previewAction(st, u, actId, tx, ty) {
     if (a.kind === 'phys' || a.kind === 'mag') {
       if (ally) continue;
       const d = hitDamage(st, u, t, a, fromX, fromY, forceSide);
-      const e = { id: t.id, dmg: d.dmg, side: d.side, hm: d.hm, ko: d.dmg >= t.hp };
+      const e = { id: t.id, dmg: d.dmg, side: d.side, hm: d.hm, ko: d.dmg >= t.hp, crit: d.crit,
+        critDmg: Math.max(1, Math.round(d.dmg * st.cfg.crit_mult)) };
       if (a.knock && !has(t, 'iron')) e.push = a.knock;
       if (a.slow && !has(t, 'steady')) e.status = 'Slow';
       if (a.hamstring && !has(t, 'steady')) e.status = 'Hamstring';
       eff.push(e);
     } else if (a.kind === 'heal') {
       if (!ally) continue;
-      eff.push({ id: t.id, heal: Math.min(t.maxhp - t.hp, healAmount(st, u, a)), status: a.guard ? 'Guard' : null });
+      eff.push({ id: t.id, heal: Math.min(t.maxhp - t.hp, healAmount(st, u, a)), status: a.guard ? 'Guard' : a.haste ? 'Haste' : null });
     } else if (a.kind === 'buff') {
       if (a.chrono) eff.push({ id: t.id, status: ally ? 'Haste' : (has(t, 'steady') ? 'immune' : 'Slow') });
-      else if (ally) eff.push({ id: t.id, status: 'Haste' });
+      else if (ally) eff.push({ id: t.id, status: a.guard ? 'Guard' : 'Haste' });
+    } else if (a.kind === 'debuff') {
+      if (!ally) eff.push({ id: t.id, status: has(t, 'steady') ? 'immune' : a.status });
     }
   }
   return { effects: eff, area, fromX, fromY, name: a.name };
@@ -388,6 +402,9 @@ function doAction(st, u, actId, tx, ty) {
     const t = st.units[e.id];
     if (!t.alive) continue;
     if (e.dmg != null) {
+      if (e.crit > 0 && roll(st) < e.crit) { // the one roll in combat: a critical hit
+        e.dmg = e.critDmg; st.events.push({ k: 'crit', id: t.id }); log(st, `Critical hit on ${t.name}!`);
+      }
       damage(st, t, e.dmg, u);
       if (a.basic && has(u, 'lifesteal') && u.alive) {
         const h = Math.min(u.maxhp - u.hp, Math.round(e.dmg * st.cfg.lifesteal_frac));
@@ -406,7 +423,9 @@ function doAction(st, u, actId, tx, ty) {
     } else if (e.heal != null) {
       if (e.heal > 0) { t.hp += e.heal; st.events.push({ k: 'heal', id: t.id, v: e.heal }); }
       if (e.status === 'Guard') t.guarded = 2;
-    } else if (e.status === 'Haste') { t.haste = st.cfg.status_turns; st.events.push({ k: 'status', id: t.id, s: 'Haste' }); }
+      if (e.status === 'Haste') { t.haste = st.cfg.status_turns; st.events.push({ k: 'status', id: t.id, s: 'Haste' }); }
+    } else if (e.status === 'Guard') { t.guarded = a.guard || 2; st.events.push({ k: 'status', id: t.id, s: 'Guard' }); }
+    else if (e.status === 'Haste') { t.haste = st.cfg.status_turns; st.events.push({ k: 'status', id: t.id, s: 'Haste' }); }
     else if (e.status === 'Slow') { t.slow = st.cfg.status_turns; st.events.push({ k: 'status', id: t.id, s: 'Slow' }); }
   }
   if (a.selfDmg && u.alive) damage(st, u, Math.max(1, Math.round(u.maxhp * a.selfDmg)), null);

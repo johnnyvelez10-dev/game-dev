@@ -5,7 +5,7 @@
 // through tune.<name> (index.html). Online, the host's values are sent to every player at
 // match start so all machines resolve combat identically.
 window.CONFIG = {
-  seed: 1, // no gameplay randomness: combat is deterministic; kept for the starter's hooks
+  seed: 1, // starter seed for hooks; each battle gets its own seed from the host for critical hits
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
 
   // --- Stat base by grade (design doc table) ---
@@ -19,7 +19,7 @@ window.CONFIG = {
   spd_B: { value: 8, min: 3, max: 20, step: 1 }, spd_C: { value: 6, min: 2, max: 20, step: 1 },
   spd_D: { value: 4, min: 1, max: 20, step: 1 },
 
-  // --- Damage (deterministic: no hit chance, no variance) ---
+  // --- Damage (no hit chance, no variance; the only roll is the critical hit) ---
   atk_mult: { value: 2, min: 1, max: 4, step: 0.1 },        // attack stat multiplier
   def_mult: { value: 1, min: 0, max: 2, step: 0.05 },       // defence subtracted per point
   min_dmg_frac: { value: 0.4, min: 0.1, max: 1, step: 0.05 }, // floor: fraction of attack stat that always lands
@@ -29,6 +29,9 @@ window.CONFIG = {
   height_cap: { value: 0.3, min: 0, max: 0.6, step: 0.05 },  // max height bonus / penalty
   guard_mult: { value: 0.75, min: 0.3, max: 1, step: 0.05 }, // damage taken while Guarded (Holy Ward)
   heal_flat: { value: 8, min: 0, max: 30, step: 1 },          // flat part of every heal
+  crit_mult: { value: 1.5, min: 1, max: 3, step: 0.05 },      // damage of a critical hit
+  crit_scale: { value: 1, min: 0, max: 3, step: 0.1 },        // multiplies every weapon type's crit chance (0 turns crits off)
+  keen_bonus: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // crit chance from each Keen item
 
   // --- CT initiative ---
   ct_full: { value: 100, min: 50, max: 200, step: 5 },   // CT needed to act
@@ -64,9 +67,21 @@ window.CONFIG = {
   ice_damage_bonus: { value: 1.3, min: 1, max: 2, step: 0.05 },  // Frost Spire on ice or lake
 
   // --- Match ---
-  team_size: { value: 4, min: 1, max: 5, step: 1 },        // units each player brings (1v1 default)
-  team_size_ffa: { value: 3, min: 1, max: 5, step: 1 },    // units each player brings in 1v1v1
-  team_size_war: { value: 6, min: 4, max: 8, step: 1 },    // units each player brings in Warfront
+  team_size: { value: 4, min: 1, max: 6, step: 1 },        // units each player brings on a 4v4 map
+  team_size_ffa: { value: 4, min: 1, max: 5, step: 1 },    // units each player brings in a 3-player custom game
+  team_size_war: { value: 6, min: 4, max: 8, step: 1 },    // units each player brings on a 6v6 map
+
+  // --- Account and economy ---
+  start_gold: { value: 3000, min: 0, max: 20000, step: 100 },  // gold a new account starts with
+  win_gold: { value: 400, min: 0, max: 3000, step: 25 },       // gold for a win
+  loss_gold: { value: 150, min: 0, max: 3000, step: 25 },      // gold for a loss (and a draw)
+  ranked_bonus: { value: 1.5, min: 1, max: 3, step: 0.1 },     // gold multiplier in ranked
+  sell_frac: { value: 0.5, min: 0, max: 1, step: 0.05 },       // share of the price an item sells back for
+  party_size: { value: 10, min: 6, max: 10, step: 1 },         // units in the battle party
+  box_count: { value: 4, min: 1, max: 12, step: 1 },           // PC boxes
+  box_size: { value: 24, min: 6, max: 48, step: 1 },           // units per box
+  elo_start: { value: 1000, min: 0, max: 3000, step: 50 },
+  elo_k: { value: 32, min: 4, max: 64, step: 1 },              // rating swing per ranked match
 
   // --- Presentation ---
   unit_style: { value: 0, min: 0, max: 1, step: 1 },

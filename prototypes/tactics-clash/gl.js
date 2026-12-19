@@ -401,7 +401,11 @@ const ARMOR_LOOK = { heavy: '#cfd8e3', medium: '#9a6a43', light: null, robe: nul
 const P = (mesh, m, color, opt) => ({ mesh, m, color: typeof color === 'string' ? hexRGB(color) : color, opt: opt || {} });
 const T = M4.T, S = M4.S, RX = M4.RX, RY = M4.RY, RZ = M4.RZ, C = M4.chain;
 
+/** 3D headgear for race-only jobs borrows the closest shared design. */
+const HEADGEAR_3D = { fencer: 'phantom', sniper: 'archer', elementalist: 'illusionist', gunner: 'geomancer', tinker: 'monk',
+  shellguard: 'knight', samurai: 'dragoon', ninja: 'phantom', sage: 'blackmage', alchemist: 'geomancer', gladiator: 'berserker', warden: 'knight' };
 function headgear(out, job, y, r, team) {
+  job = HEADGEAR_3D[job] || job;
   const metal = { gloss: 1 };
   const cap = (col, o) => out.push(P('hemi', C(T(0, y + 0.03, -0.01), S(r * 1.08, r * 0.95, r * 1.08)), col, o || metal));
   switch (job) {
@@ -470,6 +474,11 @@ function headgear(out, job, y, r, team) {
 
 function weapon(out, type) {
   const hx = 0.3, hy = 0.38, hz = 0.1, metal = { gloss: 1 };
+  if (type === 'gun') { // musket: long barrel on a wooden stock
+    out.push(P('cyl', C(T(hx, hy + 0.35, hz), S(0.02, 0.6, 0.02)), '#5a5f66', metal));
+    out.push(P('box', C(T(hx, hy, hz), S(0.05, 0.22, 0.04)), '#6b4a2e')); return;
+  }
+  if (type === 'katana') type = 'sword';
   switch (type) {
     case 'sword':
       out.push(P('box', C(T(hx, hy + 0.3, hz), S(0.06, 0.5, 0.02)), '#e6edf5', metal));

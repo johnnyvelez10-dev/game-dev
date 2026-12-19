@@ -12,6 +12,8 @@ const FUR = { L: '#cdb393', M: '#a88a68', D: '#6e5440', C: '#efe4d2' };
 function beastSpriteV2(g, race, jobId, J, wt, tc, r, back) {
   if (race === 'bunny') return rabbitV2(g, jobId, J, wt, tc, r, back);
   if (race === 'armadillo') return armadilloV2(g, jobId, J, wt, tc, r, back);
+  if (race === 'owl') return owlV2(g, jobId, J, wt, tc, r, back);
+  if (race === 'badger') return badgerV2(g, jobId, J, wt, tc, r, back);
   return roosterV2(g, jobId, J, wt, tc, r, back);
 }
 
@@ -233,4 +235,98 @@ function roosterV2(g, jobId, J, wt, tc, r, back) {
     g.beginPath(); g.ellipse(198, 124, 6, 11, 0.1, 0, Math.PI * 2); fillInk(g, rad(g, 198, 124, 11, '#ff5a44', '#a81c1c'), 2);
   }
   headgear2(g, jobId, { cx: 184, cy: 104, r: 22, top: 86 }, tc, r);
+}
+
+// ---- Owl ---------------------------------------------------------------------------------------
+function owlV2(g, jobId, J, wt, tc, r, back) {
+  const a = J.armor, f1 = '#8a7258', f2 = '#b59a74', dark = '#4e3c2c', pale = '#efe3c8';
+  // tail and talons first, then one round silhouette (owls have no neck to speak of)
+  g.beginPath(); g.moveTo(84, 250); g.lineTo(54, 298); g.lineTo(78, 300); g.lineTo(104, 262); g.closePath(); fillInk(g, lin(g, 0, 250, 0, 300, [f1, dark]), 3);
+  for (const x of [112, 150]) { g.strokeStyle = '#2a1c1e'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 270); g.lineTo(x + 2, 294); g.stroke(); g.strokeStyle = '#d8b878'; g.lineWidth = 5; g.stroke();
+    for (const ang of [-0.6, 0, 0.6]) { g.strokeStyle = '#2a1c1e'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + 2, 296); g.lineTo(x + 2 + 14 * Math.cos(ang), 300 + 4 * Math.sin(ang)); g.stroke(); g.strokeStyle = '#d8b878'; g.lineWidth = 3; g.stroke(); } }
+  const sil = () => { g.beginPath(); g.moveTo(96, 280); g.bezierCurveTo(62, 250, 58, 180, 76, 140); g.bezierCurveTo(70, 104, 92, 66, 136, 64);
+    g.bezierCurveTo(180, 64, 202, 98, 196, 136); g.bezierCurveTo(208, 180, 202, 250, 168, 280); g.bezierCurveTo(146, 292, 116, 292, 96, 280); g.closePath(); };
+  sil(); fillInk(g, rad(g, 140, 170, 130, f2, f1, -0.35, -0.5), 4);
+  g.save(); sil(); g.clip();
+  if (!back) { // pale barred breast
+    g.fillStyle = pale; g.beginPath(); g.ellipse(150, 214, 46, 66, 0.05, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 9; k++) for (let j = 0; j < 4; j++) { g.strokeStyle = 'rgba(78,60,44,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(124 + j * 16, 170 + k * 12 + (j % 2) * 5); g.lineTo(132 + j * 16, 172 + k * 12 + (j % 2) * 5); g.stroke(); }
+  }
+  fur(g, 130, 180, 70, 110, [dark, f2, f1], 520, 10, r, 0.4);
+  g.restore();
+  // folded wing on the near side, layered primaries
+  const wing = () => { g.beginPath(); g.moveTo(80, 150); g.bezierCurveTo(110, 140, 128, 170, 126, 214); g.bezierCurveTo(122, 250, 104, 276, 84, 286); g.bezierCurveTo(70, 250, 66, 190, 80, 150); g.closePath(); };
+  wing(); fillInk(g, lin(g, 70, 150, 126, 286, [f2, f1, dark]), 3);
+  for (let k = 0; k < 6; k++) { g.strokeStyle = 'rgba(42,28,30,.7)'; g.lineWidth = 1.6; g.beginPath(); g.arc(100, 180 + k * 17, 16, 0.3, Math.PI - 0.6); g.stroke();
+    g.fillStyle = 'rgba(239,227,200,.6)'; ell(g, 96 + (k % 2) * 8, 176 + k * 17, 3, 2); g.fill(); }
+  if (wt === 'fist') { for (const x of [116, 154]) { g.beginPath(); g.ellipse(x + 2, 296, 10, 6, 0, 0, Math.PI * 2); fillInk(g, lin(g, 0, 290, 0, 302, ['#d86a4a', '#7a2a18']), 2.5); } }
+  else weapon2D(g, wt, 124, 232, -2.0, 0.55);
+  // gear fitted to the round body
+  if (a === 'heavy') {
+    g.beginPath(); g.moveTo(118, 150); g.bezierCurveTo(150, 140, 190, 150, 196, 176); g.bezierCurveTo(196, 220, 180, 246, 150, 252); g.bezierCurveTo(128, 240, 118, 200, 118, 150); g.closePath();
+    fillInk(g, lin(g, 118, 140, 196, 250, ['#ffffff', '#b8c0c8', '#6f7880']), 3);
+    for (let k = 0; k < 4; k++) { g.strokeStyle = 'rgba(40,40,50,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(124, 172 + k * 20); g.quadraticCurveTo(160, 166 + k * 20, 194, 176 + k * 18); g.stroke(); }
+    g.beginPath(); g.moveTo(76, 146); g.bezierCurveTo(96, 130, 124, 136, 132, 150); g.lineTo(118, 168); g.bezierCurveTo(104, 156, 88, 158, 78, 168); g.closePath(); fillInk(g, lin(g, 0, 136, 0, 168, [shadeHex(tc, 0.25), shadeHex(tc, -0.3)]), 3);
+  } else if (a === 'robe') {
+    g.beginPath(); g.moveTo(84, 140); g.bezierCurveTo(110, 128, 170, 130, 192, 146); g.bezierCurveTo(200, 200, 196, 250, 172, 282); g.bezierCurveTo(140, 292, 108, 290, 92, 280); g.bezierCurveTo(70, 240, 66, 180, 84, 140); g.closePath();
+    fillInk(g, lin(g, 70, 0, 200, 0, [shadeHex(tc, -0.4), tc, shadeHex(tc, 0.25), shadeHex(tc, -0.2)]), 3.5);
+    for (let k = 0; k < 5; k++) { g.strokeStyle = shadeHex(tc, -0.5); g.globalAlpha = 0.5; g.lineWidth = 2; g.beginPath(); g.moveTo(96 + k * 20, 160); g.quadraticCurveTo(92 + k * 22, 220, 96 + k * 22, 284); g.stroke(); } g.globalAlpha = 1;
+    g.strokeStyle = '#e8cf8a'; g.lineWidth = 4; g.beginPath(); g.moveTo(92, 280); g.bezierCurveTo(120, 292, 150, 292, 172, 282); g.stroke();
+    if (!back) { g.beginPath(); g.moveTo(150, 140); g.lineTo(160, 154); g.lineTo(150, 168); g.lineTo(140, 154); g.closePath(); fillInk(g, lin(g, 0, 140, 0, 168, ['#fff0b0', '#d9a83a']), 2); }
+  } else if (a === 'medium') {
+    g.beginPath(); g.moveTo(84, 150); g.lineTo(186, 236); g.lineTo(180, 246); g.lineTo(80, 162); g.closePath(); fillInk(g, '#6a4a2a', 2.5);
+    g.beginPath(); g.rect(160, 238, 26, 22); fillInk(g, lin(g, 0, 238, 0, 260, ['#a8784a', '#5a3a20']), 2.5);
+    g.beginPath(); g.moveTo(110, 140); g.bezierCurveTo(140, 150, 176, 150, 194, 140); g.lineTo(194, 152); g.bezierCurveTo(176, 162, 140, 162, 110, 152); g.closePath(); fillInk(g, tc, 2.5);
+  } else {
+    g.beginPath(); g.moveTo(98, 140); g.bezierCurveTo(130, 152, 170, 152, 196, 138); g.lineTo(196, 154); g.bezierCurveTo(170, 166, 130, 166, 98, 156); g.closePath(); fillInk(g, lin(g, 0, 138, 0, 166, [shadeHex(tc, 0.3), tc]), 2.5);
+    g.beginPath(); g.moveTo(104, 152); g.quadraticCurveTo(92, 190, 78, 214); g.lineTo(92, 218); g.quadraticCurveTo(104, 190, 116, 156); g.closePath(); fillInk(g, shadeHex(tc, -0.2), 2.5);
+  }
+  // face: the disc, two big forward eyes and a hooked beak
+  const tufts = () => { for (const [x, s] of [[98, -1], [180, 1]]) { g.beginPath(); g.moveTo(x - 8 * s, 82); g.quadraticCurveTo(x + 2 * s, 60, x + 12 * s, 40); g.quadraticCurveTo(x + 10 * s, 62, x + 14 * s, 80); g.closePath(); fillInk(g, lin(g, x, 40, x, 82, [dark, f2]), 3); } };
+  if (!back) {
+    for (const [x, rr] of [[124, 22], [164, 25]]) { ell(g, x, 112, rr + 3, rr + 1); g.fillStyle = dark; g.fill(); ell(g, x, 112, rr, rr - 1); g.fillStyle = rad(g, x, 112, rr, '#fffaf0', '#e0d2b2'); g.fill(); }
+    beadEye(g, 126, 110, 9.5, 9.5, '#f0a020'); beadEye(g, 166, 110, 11, 11, '#f0a020');
+    g.beginPath(); g.moveTo(140, 118); g.quadraticCurveTo(152, 118, 150, 138); g.quadraticCurveTo(142, 134, 138, 124); g.closePath(); fillInk(g, lin(g, 138, 118, 152, 138, ['#d8c8a0', '#6a5a48']), 2);
+  }
+  headgear2(g, jobId, { cx: 140, cy: 104, r: 34, top: 76 }, tc, r, tufts);
+}
+
+// ---- Badger ------------------------------------------------------------------------------------
+function badgerV2(g, jobId, J, wt, tc, r, back) {
+  const a = J.armor, grey = '#8f8b86', greyL = '#b8b4ae', greyD = '#5a5652', black = '#1e1c1e', white = '#f2eee6';
+  const body = () => { g.beginPath(); g.moveTo(30, 262);
+    g.bezierCurveTo(26, 214, 70, 188, 120, 186); g.bezierCurveTo(156, 184, 180, 178, 196, 182);
+    g.bezierCurveTo(214, 178, 236, 196, 244, 214); g.quadraticCurveTo(250, 226, 238, 230); g.bezierCurveTo(224, 236, 210, 238, 202, 240);
+    g.bezierCurveTo(198, 256, 200, 280, 204, 300); g.lineTo(178, 302); g.bezierCurveTo(176, 286, 172, 274, 164, 270);
+    g.bezierCurveTo(130, 274, 100, 274, 80, 270); g.bezierCurveTo(76, 282, 78, 294, 82, 302); g.lineTo(56, 302);
+    g.bezierCurveTo(52, 290, 48, 280, 42, 276); g.bezierCurveTo(34, 274, 30, 268, 30, 262); g.closePath(); };
+  body(); fillInk(g, lin(g, 0, 180, 0, 304, [greyL, grey, greyD]), 4);
+  g.save(); body(); g.clip();
+  g.fillStyle = black; g.beginPath(); g.ellipse(120, 300, 110, 34, 0, 0, Math.PI * 2); g.fill(); // dark legs and belly
+  if (!back) { // the face: white blaze between two black masks
+    g.fillStyle = white; g.beginPath(); g.moveTo(190, 188); g.bezierCurveTo(214, 186, 236, 204, 246, 222); g.lineTo(246, 240); g.bezierCurveTo(226, 230, 206, 226, 190, 230); g.closePath(); g.fill();
+    g.fillStyle = black; g.beginPath(); g.moveTo(186, 198); g.bezierCurveTo(206, 194, 226, 204, 240, 220); g.lineTo(236, 226); g.bezierCurveTo(222, 214, 204, 208, 186, 210); g.closePath(); g.fill();
+  }
+  fur(g, 120, 230, 100, 50, [black, greyL, grey, white], 520, 12, r, 0.4);
+  g.restore();
+  for (const x of [58, 180]) for (let k = 0; k < 3; k++) { g.strokeStyle = '#d8d0c0'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x + k * 6, 298); g.lineTo(x + 4 + k * 6, 305); g.stroke(); }
+  ell(g, 194, 186, 9, 8); fillInk(g, rad(g, 194, 186, 9, '#4a4446', black), 2.5);
+  if (wt === 'fist') { for (const x of [190, 66]) { g.beginPath(); g.ellipse(x, 296, 12, 8, 0, 0, Math.PI * 2); fillInk(g, lin(g, 0, 288, 0, 304, ['#d86a4a', '#7a2a18']), 2.5); } }
+  else weapon2D(g, wt, 64, 236, 1.2, 0.6);
+  // gear over the broad back
+  const long = a === 'robe' ? 22 : a === 'light' ? -14 : 0;
+  const cap = () => { g.beginPath(); g.moveTo(170, 186); g.bezierCurveTo(130, 180, 70, 186, 44, 216); g.bezierCurveTo(38, 230, 40, 244, 46, 254 + long);
+    for (let k = 0; k < 7; k++) { const x0 = 46 + k * 18; g.quadraticCurveTo(x0 + 9, 266 + long - (k % 2) * 4, x0 + 18, 254 + long); }
+    g.bezierCurveTo(176, 240 + long, 182, 210, 170, 186); g.closePath(); };
+  const capMed = () => { g.beginPath(); g.moveTo(150, 186); g.bezierCurveTo(120, 180, 90, 186, 76, 200); g.bezierCurveTo(86, 230, 130, 234, 160, 222); g.bezierCurveTo(168, 206, 164, 192, 150, 186); g.closePath(); };
+  const hem = () => { g.beginPath(); g.moveTo(46, 252 + long); for (let k = 0; k < 7; k++) { const x0 = 46 + k * 18; g.quadraticCurveTo(x0 + 9, 264 + long - (k % 2) * 4, x0 + 18, 252 + long); } };
+  drape(g, a, tc, a === 'medium' ? capMed : cap, a === 'medium' ? () => { g.beginPath(); g.moveTo(84, 204); g.bezierCurveTo(100, 226, 134, 228, 156, 216); } : hem,
+    { y0: 180, y1: 270, x0: 70, x1: 130,
+      shape: () => { g.beginPath(); g.moveTo(172, 186); g.bezierCurveTo(130, 170, 80, 176, 54, 204); g.bezierCurveTo(80, 196, 130, 194, 170, 200); g.closePath(); },
+      rivets: [[74, 196], [96, 191], [118, 188], [140, 187], [160, 189]],
+      band: () => { g.beginPath(); g.moveTo(52, 240); g.bezierCurveTo(96, 250, 140, 246, 176, 228); } },
+    a === 'medium' ? [] : [[64, 206], [84, 204], [104, 202], [124, 202], [144, 202]].map(([x, y]) => [x, y, x - 4, 254 + long]));
+  if (a === 'heavy' || a === 'robe') { g.beginPath(); g.moveTo(108, 220); g.lineTo(120, 234); g.lineTo(108, 250); g.lineTo(96, 234); g.closePath(); fillInk(g, lin(g, 0, 220, 0, 250, ['#fff0b0', '#d9a83a']), 2); }
+  if (!back) { beadEye(g, 218, 208, 4, 4, '#2a1c14'); ell(g, 244, 226, 6, 5); fillInk(g, rad(g, 244, 226, 6, '#5a5054', '#0e0c0e'), 2); }
+  headgear2(g, jobId, { cx: 214, cy: 212, r: 24, top: 192 }, tc, r);
 }
