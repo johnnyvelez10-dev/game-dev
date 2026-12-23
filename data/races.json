@@ -1,0 +1,16 @@
+[
+  {
+    "id": "aldren",
+    "name": "Aldren",
+    "role": "Balanced",
+    "description": "Adaptable plainsfolk who can train for almost any role.",
+    "baseStats": { "hp": 100, "mp": 30, "attack": 10, "defense": 10, "magic": 10, "resistance": 10, "speed": 10, "move": 4, "jump": 2, "evade": 5 }
+  },
+  {
+    "id": "grask",
+    "name": "Grask",
+    "role": "Strong",
+    "description": "Heavy-scaled marsh dwellers. Slow, tough and hard-hitting.",
+    "baseStats": { "hp": 125, "mp": 20, "attack": 13, "defense": 12, "magic": 7, "resistance": 8, "speed": 8, "move": 4, "jump": 1, "evade": 3 }
+  }
+]

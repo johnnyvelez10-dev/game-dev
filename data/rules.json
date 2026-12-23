@@ -1,0 +1,6 @@
+[
+  { "id": "edict-no-fire",    "name": "Edict of Ash",      "description": "Fire abilities are forbidden.",      "check": { "type": "forbidElement",    "value": "fire" } },
+  { "id": "edict-no-healing", "name": "Edict of Grit",     "description": "Healing abilities are forbidden.",   "check": { "type": "forbidDamageType", "value": "heal" } },
+  { "id": "edict-no-back",    "name": "Edict of Honor",    "description": "Attacking from behind is forbidden.", "check": { "type": "forbidBackAttack", "value": null } },
+  { "id": "edict-no-items",   "name": "Edict of Austerity","description": "Using consumable items is forbidden.", "check": { "type": "forbidItems",      "value": null } }
+]

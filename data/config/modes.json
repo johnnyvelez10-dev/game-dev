@@ -1,0 +1,6 @@
+[
+  { "id": "skirmish", "name": "Skirmish", "teamSizes": [4],       "casual": true,  "ranked": false, "usesRules": false },
+  { "id": "standard", "name": "Standard", "teamSizes": [5],       "casual": true,  "ranked": true,  "usesRules": false },
+  { "id": "grand",    "name": "Grand",    "teamSizes": [6],       "casual": false, "ranked": true,  "usesRules": false },
+  { "id": "edicts",   "name": "Edict Mode", "teamSizes": [4, 5, 6], "casual": true,  "ranked": false, "usesRules": true }
+]

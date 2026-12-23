@@ -1,0 +1,14 @@
+{
+  "startingRating": 1000,
+  "provisionalGames": 20,
+  "provisionalKFactor": 40,
+  "kFactor": 20,
+  "tiers": [
+    { "name": "Bronze",   "minRating": 0 },
+    { "name": "Silver",   "minRating": 1000 },
+    { "name": "Gold",     "minRating": 1200 },
+    { "name": "Platinum", "minRating": 1400 },
+    { "name": "Diamond",  "minRating": 1600 },
+    { "name": "Master",   "minRating": 1800 }
+  ]
+}

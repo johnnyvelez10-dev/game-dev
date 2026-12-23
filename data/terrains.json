@@ -1,0 +1,7 @@
+[
+  { "id": "grass", "name": "Grass", "passable": true,  "moveCost": 1, "damagePercentPerTurn": 0 },
+  { "id": "sand",  "name": "Sand",  "passable": true,  "moveCost": 2, "damagePercentPerTurn": 0 },
+  { "id": "water", "name": "Shallow Water", "passable": true, "moveCost": 2, "damagePercentPerTurn": 0 },
+  { "id": "lava",  "name": "Lava",  "passable": true,  "moveCost": 1, "damagePercentPerTurn": 10 },
+  { "id": "rock",  "name": "Boulder", "passable": false, "moveCost": 0, "damagePercentPerTurn": 0 }
+]

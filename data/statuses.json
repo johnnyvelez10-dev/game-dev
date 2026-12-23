@@ -1,0 +1,54 @@
+[
+  {
+    "id": "poison",
+    "name": "Poison",
+    "description": "Loses HP at the start of each turn.",
+    "defaultDurationTurns": 4,
+    "curedBy": [
+      "antidote"
+    ]
+  },
+  {
+    "id": "sleep",
+    "name": "Sleep",
+    "description": "Cannot act. Wakes when hit.",
+    "defaultDurationTurns": 3,
+    "curedBy": [
+      "smelling-salts"
+    ]
+  },
+  {
+    "id": "stop",
+    "name": "Stop",
+    "description": "Turn gauge does not fill.",
+    "defaultDurationTurns": 2,
+    "curedBy": []
+  },
+  {
+    "id": "silence",
+    "name": "Silence",
+    "description": "Cannot use abilities that cost MP.",
+    "defaultDurationTurns": 3,
+    "curedBy": [
+      "echo-herb"
+    ]
+  },
+  {
+    "id": "blind",
+    "name": "Blind",
+    "description": "Physical attacks miss more often.",
+    "defaultDurationTurns": 3,
+    "curedBy": [
+      "eye-drops"
+    ]
+  },
+  {
+    "id": "ko",
+    "name": "KO",
+    "description": "Fallen. Removed when the KO countdown ends.",
+    "defaultDurationTurns": 0,
+    "curedBy": [
+      "revive-tonic"
+    ]
+  }
+]

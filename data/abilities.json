@@ -1,0 +1,20 @@
+[
+  { "id": "power-strike", "name": "Power Strike", "kind": "action", "jobId": "aldren-soldier", "description": "A heavy blow with the equipped weapon.",
+    "mpCost": 0, "range": 1, "areaRadius": 0, "verticalTolerance": 1, "chargeTime": 0, "power": 150, "damageType": "physical", "element": "none", "targets": "enemy", "statusEffects": [], "apToLearn": 100 },
+  { "id": "aimed-shot", "name": "Aimed Shot", "kind": "action", "jobId": "aldren-archer", "description": "A careful shot that may blind the target.",
+    "mpCost": 4, "range": 5, "areaRadius": 0, "verticalTolerance": 3, "chargeTime": 0, "power": 100, "damageType": "physical", "element": "none", "targets": "enemy",
+    "statusEffects": [ { "statusId": "blind", "chance": 40, "durationTurns": 3 } ], "apToLearn": 150 },
+  { "id": "quake-maul", "name": "Quake Maul", "kind": "action", "jobId": "grask-warrior", "description": "Strikes the ground and hits everything nearby.",
+    "mpCost": 6, "range": 0, "areaRadius": 1, "verticalTolerance": 1, "chargeTime": 0, "power": 110, "damageType": "physical", "element": "earth", "targets": "enemy", "statusEffects": [], "apToLearn": 200 },
+  { "id": "tidal-surge", "name": "Tidal Surge", "kind": "action", "jobId": "grask-tidecaller", "description": "Calls a wave down on an area after a short chant.",
+    "mpCost": 10, "range": 4, "areaRadius": 1, "verticalTolerance": 2, "chargeTime": 20, "power": 120, "damageType": "magical", "element": "water", "targets": "enemy", "statusEffects": [], "apToLearn": 200 },
+  { "id": "brackish-mend", "name": "Brackish Mend", "kind": "action", "jobId": "grask-tidecaller", "description": "Restores HP to an ally.",
+    "mpCost": 6, "range": 3, "areaRadius": 0, "verticalTolerance": 2, "chargeTime": 0, "power": 100, "damageType": "heal", "element": "none", "targets": "ally", "statusEffects": [], "apToLearn": 150 },
+  { "id": "venom-dart", "name": "Venom Dart", "kind": "action", "jobId": "aldren-archer", "description": "A dart that poisons the target.",
+    "mpCost": 4, "range": 4, "areaRadius": 0, "verticalTolerance": 3, "chargeTime": 0, "power": 50, "damageType": "physical", "element": "none", "targets": "enemy",
+    "statusEffects": [ { "statusId": "poison", "chance": 70, "durationTurns": 4 } ], "apToLearn": 150 },
+  { "id": "counterblow", "name": "Counterblow", "kind": "reaction", "jobId": "aldren-soldier", "description": "Strikes back when hit by a melee attack.",
+    "mpCost": 0, "range": 1, "areaRadius": 0, "verticalTolerance": 1, "chargeTime": 0, "power": 100, "damageType": "physical", "element": "none", "targets": "enemy", "statusEffects": [], "apToLearn": 200 },
+  { "id": "thick-hide", "name": "Thick Hide", "kind": "support", "jobId": "grask-warrior", "description": "Reduces physical damage taken.",
+    "mpCost": 0, "range": 0, "areaRadius": 0, "verticalTolerance": 0, "chargeTime": 0, "power": 0, "damageType": "none", "element": "none", "targets": "self", "statusEffects": [], "apToLearn": 250 }
+]

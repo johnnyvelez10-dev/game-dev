@@ -1,0 +1,200 @@
+[
+  {
+    "id": "iron-sword",
+    "name": "Iron Sword",
+    "slot": "weapon",
+    "category": "sword",
+    "price": 300,
+    "weaponPower": 20,
+    "weaponRange": 1,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": [
+      "power-strike",
+      "counterblow"
+    ]
+  },
+  {
+    "id": "ash-bow",
+    "name": "Ash Bow",
+    "slot": "weapon",
+    "category": "bow",
+    "price": 350,
+    "weaponPower": 16,
+    "weaponRange": 5,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": [
+      "aimed-shot",
+      "venom-dart"
+    ]
+  },
+  {
+    "id": "stone-axe",
+    "name": "Stone Axe",
+    "slot": "weapon",
+    "category": "axe",
+    "price": 320,
+    "weaponPower": 24,
+    "weaponRange": 1,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": [
+      "quake-maul"
+    ]
+  },
+  {
+    "id": "reed-staff",
+    "name": "Reed Staff",
+    "slot": "weapon",
+    "category": "staff",
+    "price": 280,
+    "weaponPower": 8,
+    "weaponRange": 1,
+    "element": "none",
+    "statBonuses": {
+      "magic": 3
+    },
+    "teaches": [
+      "tidal-surge",
+      "brackish-mend"
+    ]
+  },
+  {
+    "id": "buckler",
+    "name": "Buckler",
+    "slot": "offhand",
+    "category": "shield",
+    "price": 150,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {
+      "evade": 10
+    },
+    "teaches": []
+  },
+  {
+    "id": "leather-cap",
+    "name": "Leather Cap",
+    "slot": "head",
+    "category": "hat",
+    "price": 100,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {
+      "hp": 8
+    },
+    "teaches": []
+  },
+  {
+    "id": "scale-mail",
+    "name": "Scale Mail",
+    "slot": "body",
+    "category": "armor",
+    "price": 400,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {
+      "hp": 20,
+      "defense": 4
+    },
+    "teaches": [
+      "thick-hide"
+    ]
+  },
+  {
+    "id": "travel-cloak",
+    "name": "Travel Cloak",
+    "slot": "accessory",
+    "category": "accessory",
+    "price": 200,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {
+      "evade": 5
+    },
+    "teaches": []
+  },
+  {
+    "id": "potion",
+    "name": "Potion",
+    "description": "Restores 50 HP.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 50,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  },
+  {
+    "id": "antidote",
+    "name": "Antidote",
+    "description": "Cures Poison.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 40,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  },
+  {
+    "id": "smelling-salts",
+    "name": "Smelling Salts",
+    "description": "Cures Sleep.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 40,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  },
+  {
+    "id": "echo-herb",
+    "name": "Echo Herb",
+    "description": "Cures Silence.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 40,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  },
+  {
+    "id": "eye-drops",
+    "name": "Eye Drops",
+    "description": "Cures Blind.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 40,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  },
+  {
+    "id": "revive-tonic",
+    "name": "Revive Tonic",
+    "description": "Revives a KO'd ally with 25% HP.",
+    "slot": "consumable",
+    "category": "consumable",
+    "price": 300,
+    "weaponPower": 0,
+    "weaponRange": 0,
+    "element": "none",
+    "statBonuses": {},
+    "teaches": []
+  }
+]

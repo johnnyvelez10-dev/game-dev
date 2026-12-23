@@ -78,9 +78,8 @@ export_presets.cfg
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
-*.csproj
+# *.csproj and *.sln are NOT ignored: this is a Godot C# project and needs them.
 *.unityproj
-*.sln
 *.suo
 *.tmp
 *.user
@@ -167,6 +166,9 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 *.lnk
+
+# === .NET ===
+TestResults/
 
 # === Test Output ===
 # gdUnit4 writes reports/ and Unity's -testResults writes test-results/, both at

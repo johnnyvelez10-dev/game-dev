@@ -1,0 +1,11 @@
+{
+  "koCountdownTurns": 3,
+  "turnLimitRounds": 30,
+  "draftSeconds": 90,
+  "deploySeconds": 60,
+  "turnSeconds": 45,
+  "reconnectSeconds": 120,
+  "bandSize": 10,
+  "rulesModeRuleCount": { "min": 1, "max": 2 },
+  "ruleViolationPenalties": ["skipNextTurn", "removeFromMatch"]
+}

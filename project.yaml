@@ -25,3 +25,38 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+engine:
+  name: Godot
+  version: "4.8"
+  language: C#
+  # .NET SDK 10 (Godot 4.8 requires it); pinned in global.json
+  # Multi-project C# solution (TacticsGame.sln):
+  #   src/Rules   shared combat-rules library (no Godot dependency)
+  #   src/Client  Godot project
+  #   src/Server  ASP.NET Core server (Phase 4)
+  code_root: src
+  test_root: tests
+
+specialists:
+  code: godot-csharp-specialist
+  shader: godot-shader-specialist
+  ui: godot-specialist
+
+commands:
+  build: dotnet build TacticsGame.sln
+  test: dotnet test TacticsGame.sln
+  run: godot --path src/Client
+  smoke: godot --headless --path src/Client --quit-after 10
+
+testing:
+  framework: xunit
+
+platform:
+  targets: [windows]
+  online: true
+  multiplayer: true
+  cert_tier: steam
+
+modes:
+  rigor: standard

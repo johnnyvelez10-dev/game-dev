@@ -1,0 +1,5 @@
+{
+  "jobMaxRank": 5,
+  "jobExpToReachRank": [0, 100, 250, 450, 700],
+  "abilitySlots": { "primary": 1, "secondary": 1, "reaction": 1, "support": 1 }
+}

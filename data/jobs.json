@@ -1,0 +1,38 @@
+[
+  {
+    "id": "aldren-soldier",
+    "name": "Soldier",
+    "raceId": "aldren",
+    "isAdvanced": false,
+    "unlockRequirements": [],
+    "statModifiers": { "hp": 10, "mp": 0, "attack": 2, "defense": 2, "magic": 0, "resistance": 0, "speed": 0, "move": 0, "jump": 0, "evade": 0 },
+    "equippableCategories": ["sword", "shield", "helm", "armor", "accessory"]
+  },
+  {
+    "id": "aldren-archer",
+    "name": "Archer",
+    "raceId": "aldren",
+    "isAdvanced": false,
+    "unlockRequirements": [],
+    "statModifiers": { "hp": 0, "mp": 0, "attack": 1, "defense": 0, "magic": 0, "resistance": 0, "speed": 1, "move": 0, "jump": 1, "evade": 5 },
+    "equippableCategories": ["bow", "hat", "clothing", "accessory"]
+  },
+  {
+    "id": "grask-warrior",
+    "name": "Warrior",
+    "raceId": "grask",
+    "isAdvanced": false,
+    "unlockRequirements": [],
+    "statModifiers": { "hp": 15, "mp": 0, "attack": 3, "defense": 1, "magic": 0, "resistance": 0, "speed": 0, "move": 0, "jump": 0, "evade": 0 },
+    "equippableCategories": ["axe", "helm", "armor", "accessory"]
+  },
+  {
+    "id": "grask-tidecaller",
+    "name": "Tidecaller",
+    "raceId": "grask",
+    "isAdvanced": false,
+    "unlockRequirements": [],
+    "statModifiers": { "hp": 0, "mp": 20, "attack": 0, "defense": 0, "magic": 4, "resistance": 2, "speed": 0, "move": 0, "jump": 0, "evade": 0 },
+    "equippableCategories": ["staff", "hat", "robe", "accessory"]
+  }
+]
